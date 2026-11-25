@@ -1,0 +1,108 @@
+import { expect, test } from './global-setup';
+
+test('remembers single tests and batches in the browser', async ({ page }) => {
+    const singleId = '3cf62a9f7a0a3b5c';
+    const batchId = 'B-c45a3f8256c4a155';
+    const batchTestId = 'be9cbb44fff0b2a8';
+    let singleFinished = false;
+    let batchFinished = false;
+    let batchHistoryPolls = 0;
+    let batchStatusUnavailable = false;
+
+    await page.clock.install();
+    await page.route('**/api', async (route) => {
+        const request = route.request().postDataJSON();
+        let result;
+
+        switch (request?.method) {
+            case 'start_domain_test':
+                result = singleId;
+                break;
+            case 'test_progress':
+                expect(request.params.test_id).toBe(singleId);
+                result = singleFinished ? 100 : 0;
+                break;
+            case 'batch_create':
+                result = batchId;
+                break;
+            case 'batch_status':
+                expect(request.params.batch_id).toBe(batchId);
+                result = { waiting_count: 0, running_count: batchFinished ? 0 : 1, finished_count: batchFinished ? 1 : 0 };
+                if (request.params.list_running_tests) {
+                    result = batchFinished
+                        ? { ...result, finished_tests: [batchTestId] }
+                        : { ...result, running_tests: [batchTestId] };
+                } else {
+                    expect(request.params).toEqual({ batch_id: batchId });
+                    batchHistoryPolls++;
+                    if (batchStatusUnavailable) {
+                        await route.fulfill({ status: 503 });
+                        return;
+                    }
+                }
+                break;
+            case 'get_test_params':
+                expect(request.params.test_id).toBe(batchTestId);
+                result = { domain: 'example.net' };
+                break;
+            default:
+                await route.fallback();
+                return;
+        }
+
+        await route.fulfill({ json: { jsonrpc: '2.0', id: request.id, result } });
+    });
+
+    await page.goto('/en/my-tests/');
+    await expect(page.getByText('You haven’t started any tests in this browser yet.')).toBeVisible();
+
+    await page.goto('/en/');
+    await page.getByRole('textbox', { name: 'Domain name', exact: true }).fill('example.org');
+    await page.getByRole('button', { name: 'Run test' }).click();
+    await expect(page).toHaveTitle(/0% example\.org/);
+
+    await page.goto('/en/my-tests/');
+    const single = page.getByRole('row').filter({ hasText: 'example.org' });
+    await expect(single.getByRole('img', { name: 'Test in progress' })).toBeVisible();
+
+    singleFinished = true;
+    await page.reload();
+    await expect(single.getByRole('link', { name: 'Go to test result' })).toHaveAttribute('href', `/en/result/${singleId}/`);
+
+    await page.goto('/en/');
+    await page.getByRole('switch', { name: 'Batch testing' }).check();
+    await page.getByRole('textbox', { name: 'Choose a batch test name' }).fill('Saved batch');
+    await page.getByRole('textbox', { name: 'Domain names', exact: true }).fill('example.net');
+    await page.getByRole('button', { name: 'Run test' }).click();
+    await expect(page.getByRole('table', { name: 'Batch test progress' })).toContainText('example.net');
+
+    await page.goto('/en/my-tests/');
+    const history = page.getByRole('table');
+    const batch = history.locator('tbody tr').first();
+    await expect(batch).toContainText('Saved batch');
+    await expect(batch.getByRole('img', { name: 'Test in progress' })).toBeVisible();
+    await expect(history.locator('tbody tr')).toHaveCount(2);
+    await history.getByRole('link', { name: 'Show tests in batch' }).click();
+    await expect(page).toHaveURL(`/en/result/${batchId}/`);
+    await expect(page.getByRole('heading', { name: 'Batch test result' })).toBeVisible();
+    const batchTest = page.getByRole('row').filter({ hasText: 'example.net' });
+    await expect(batchTest.getByRole('img', { name: 'Test in progress' })).toHaveCSS('animation-name', 'batch-test-spin');
+
+    batchStatusUnavailable = true;
+    await page.goto('/en/my-tests/');
+    await expect(batch.getByRole('img', { name: 'Status unavailable' })).toBeVisible();
+    batchStatusUnavailable = false;
+    batchFinished = true;
+    await page.clock.fastForward(60_000);
+    await expect(batch.getByRole('img', { name: 'Test finished' })).toBeVisible();
+
+    const completedPolls = batchHistoryPolls;
+    await page.reload();
+    await expect(batch.getByRole('img', { name: 'Test finished' })).toBeVisible();
+    await page.clock.fastForward(60_000);
+    expect(batchHistoryPolls).toBe(completedPolls);
+
+    await batch.getByRole('link', { name: 'Show tests in batch' }).click();
+    await expect(batchTest.getByRole('link', { name: 'Go to test result' }))
+        .toHaveAttribute('href', `/en/result/${batchTestId}/`);
+});

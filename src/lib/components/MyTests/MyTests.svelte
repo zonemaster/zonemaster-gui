@@ -1,83 +1,89 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
+    import { SvelteSet } from 'svelte/reactivity';
+    import config from '@/config';
     import * as m from '@/messages';
-    import { getLocale } from '@/messages';
-    import type { Test } from '@/lib/components/MyTests/testData.ts';
+    import { getBatchStatus, isBatchFinished, testProgress } from '@/lib/client.ts';
+    import { finishStoredTest, getStoredTests, type StoredTest } from '@/lib/testStorage.ts';
+    import TestHistoryTable, { type TestHistoryRow } from './TestHistoryTable.svelte';
 
-    type Props = {
-        tests: Test[];
-    };
+    let tests = $state<StoredTest[] | null>(null);
+    let loadFailed = $state(false);
+    const unavailable = new SvelteSet<string>();
 
-    const { tests }: Props = $props();
+    async function checkFinished(test: StoredTest) {
+        if (test.type === 'batch') return isBatchFinished(await getBatchStatus(test.id, false));
+        return Number(await testProgress(test.id)) === 100;
+    }
 
-    const baseUrl = import.meta.env.BASE_URL;
-    const locale = getLocale();
-    const resultUrl = (id: string) => `${baseUrl}${locale}/result/${id}/`;
-    const dateTimeLabel = (date: string) => `${date} 10:00`;
+    onMount(() => {
+        m.setLocale(document.documentElement.lang);
+        let stopped = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
 
-    function statusLabel(status: Test['status']) {
-        return status === 'finished' ? m.batchTestFinished() : m.batchTestFailed();
+        const checkPending = async () => {
+            const pending = tests?.filter((test) => !test.finished);
+            if (!pending?.length) return;
+
+            await Promise.all(pending.map(async (test) => {
+                let finished: boolean;
+                try {
+                    finished = await checkFinished(test);
+                } catch {
+                    if (!stopped) unavailable.add(test.id);
+                    return;
+                }
+
+                if (stopped) return;
+                unavailable.delete(test.id);
+                if (!finished) return;
+
+                await finishStoredTest(test.id).catch((error) => console.warn('Unable to update test history.', error));
+                if (!stopped) test.finished = true;
+            }));
+
+            if (!stopped && pending.some((test) => !test.finished)) {
+                timer = setTimeout(checkPending, config.pollingInterval);
+            }
+        };
+
+        getStoredTests().then((savedTests) => {
+            if (stopped) return;
+            tests = savedTests;
+            void checkPending();
+        }).catch(() => {
+            if (!stopped) loadFailed = true;
+        });
+
+        return () => {
+            stopped = true;
+            clearTimeout(timer);
+        };
+    });
+
+    function toHistoryRow(test: StoredTest): TestHistoryRow {
+        const showResult = test.finished || test.type === 'batch';
+        let status: TestHistoryRow['status'] = 'ongoing';
+        if (test.finished) status = 'finished';
+        else if (unavailable.has(test.id)) status = 'unavailable';
+
+        return {
+            id: test.id,
+            name: test.type === 'single' ? test.domain : test.name || test.id,
+            type: test.type,
+            createdAt: test.createdAt,
+            status,
+            resultUrl: showResult ? `${import.meta.env.BASE_URL}${m.getLocale()}/result/${test.id}/` : undefined,
+        };
     }
 </script>
 
-<div class="zm-my-tests-wrapper" data-table-scroll>
-    <span
-        class="zm-my-tests__scroll-indicator"
-        aria-hidden="true"
-        data-table-scroll-indicator
-        hidden
-    >
-        Scroll <i class="bi bi-arrow-right"></i>
-    </span>
-    <div class="zm-batch-test zm-my-tests" data-table-scroll-container>
-    <table>
-        <caption>{m.testHistory()}</caption>
-        <thead>
-            <tr>
-                <th scope="col">{m.batchTestDomain()}</th>
-                <th scope="col">{m.myTestsTestType()}</th>
-                <th scope="col">{m.myTestsTestId()}</th>
-                <th scope="col">{m.myTestsDate()}</th>
-                <th scope="col">{m.batchTestStatus()}</th>
-                <th class="zm-batch-test__view-cell" scope="col">{m.myTestsLink()}</th>
-            </tr>
-        </thead>
-        <tbody>
-            {#each tests as test}
-                <tr class={`zm-batch-test__row zm-batch-test__row--${test.status}`}>
-                    <td data-row-header="true" title={test.domain}>{test.domain}</td>
-                    <td>{test.type === 'single' ? m.myTestsSingle() : m.myTestsBatch()}</td>
-                    <td>{test.id}</td>
-                    <td>
-                        <time
-                            datetime={`${test.date}T10:00:00+01:00`}
-                            title={dateTimeLabel(test.date)}
-                            aria-label={dateTimeLabel(test.date)}
-                        >
-                            {test.date}
-                        </time>
-                    </td>
-                    <td>
-                        <i
-                            class={`bi bi-${test.status === 'finished' ? 'check-circle-fill' : 'x-circle-fill'} zm-batch-test__icon`}
-                            role="img"
-                            aria-label={statusLabel(test.status)}
-                            title={statusLabel(test.status)}
-                            hidden={test.type === 'batch'}
-                        ></i>
-                    </td>
-                    <td class="zm-batch-test__view-cell">
-                        <a
-                            class="zm-batch-test__result-link zm-batch-test__result-link--icon"
-                            href={resultUrl(test.id)}
-                            aria-label={test.type === 'single' ? m.batchTestGoToResult() : m.myTestsShowBatchTests()}
-                            title={test.type === 'single' ? m.batchTestGoToResult() : m.myTestsShowBatchTests()}
-                        >
-                            <i class="bi bi-link-45deg" aria-hidden="true"></i>
-                        </a>
-                    </td>
-                </tr>
-            {/each}
-        </tbody>
-    </table>
-    </div>
-</div>
+{#if loadFailed}
+    <p role="status">{m.myTestsLoadFailed()}</p>
+{:else if !tests}
+    <p role="status">{m.fetching()}</p>
+{:else if tests.length === 0}
+    <p>{m.myTestsEmpty()}</p>
+{:else}
+    <TestHistoryTable caption={m.testHistory()} rows={tests.map(toHistoryRow)} />
+{/if}

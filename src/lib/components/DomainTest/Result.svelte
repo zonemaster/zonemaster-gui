@@ -7,9 +7,10 @@
 
     type Props = {
         aboutLevels: FaqItem | null;
+        testId?: string;
     };
 
-    const { aboutLevels }: Props = $props();
+    const { aboutLevels, testId }: Props = $props();
 
     let id = $state<string | null>(null);
 
@@ -17,8 +18,7 @@
     let result: ResultData | null = $state(null);
 
     onMount(() => {
-        const match = window.location.pathname.match(/\/result\/([^/]+)/);
-        id = match ? match[1] : null;
+        id = testId ?? window.location.pathname.match(/\/result\/([^/]+)/)?.[1] ?? null;
 
         if (!id) {
             loading = false;

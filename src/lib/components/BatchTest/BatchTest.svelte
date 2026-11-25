@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
+    import { observeTableScroll } from '@/lib/observeTableScroll.ts';
     import * as m from '@/messages';
 
     export type BatchTestEntry = {
@@ -13,6 +15,9 @@
     };
 
     const { tests }: Props = $props();
+    let wrapper: HTMLDivElement;
+
+    onMount(() => observeTableScroll(wrapper));
 
     function statusLabel(status: BatchTestEntry['status']) {
         if (status === 'finished') {
@@ -24,7 +29,7 @@
 
 </script>
 
-<div class="zm-batch-test-wrapper" data-table-scroll>
+<div class="zm-batch-test-wrapper" data-table-scroll bind:this={wrapper}>
     <span
         class="zm-batch-test__scroll-indicator"
         aria-hidden="true"
@@ -48,10 +53,10 @@
             </tr>
         </thead>
         <tbody>
-            {#each tests as test}
+            {#each tests as test (test.id)}
                 <tr class={`zm-batch-test__row zm-batch-test__row--${test.status}`}>
                     <td>
-                        {test.domain}
+                        {test.domain || '—'}
                     </td>
                     <td class="zm-batch-test__id-cell">{test.id}</td>
                     <td class="zm-batch-test__view-cell">

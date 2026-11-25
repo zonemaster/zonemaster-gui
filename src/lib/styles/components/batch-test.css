@@ -218,7 +218,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .zm-batch-test__scroll-indicator .bi {
+    .zm-batch-test__scroll-indicator .bi,
+    .zm-batch-test__ongoing {
         animation: none;
     }
 }

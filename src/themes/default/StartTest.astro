@@ -4,7 +4,7 @@ import config from '@/config';
 import { getEntry } from 'astro:content';
 import DomainTest from '@/lib/components/DomainTest/DomainTest.svelte';
 import RadioButtonSlider from '@/lib/components/RadioButtonSlider/RadioButtonSlider.svelte';
-import BatchTestMockup from '@/lib/components/BatchTest/BatchTestMockup.svelte';
+import BatchProgress from '@/lib/components/BatchTest/BatchProgress.svelte';
 import type { FaqItem } from '../../content.config';
 import Article from "./Article.astro";
 
@@ -46,15 +46,20 @@ const data: FaqItem | null = aboutLevels
         </div>
     </div>
     <DomainTest aboutLevels={data} />
-    <BatchTestMockup />
+    <div>
+        <div id="batch-create-feedback" role="status"></div>
+        <BatchProgress client:load />
+    </div>
 </section>
-<script src="./scripts/table-scroll-indicator.js"></script>
 <script>
     import * as m from '@/messages';
-    import { maxAnonymousBatchSize } from '@/lib/client.ts';
+    import { createBatch, maxAnonymousBatchSize } from '@/lib/client.ts';
+    import { activeBatchId } from '@/lib/components/BatchTest/activeBatchId.ts';
+    import { ClientError } from '@/lib/ClientError.ts';
     import formToObj from '@/lib/formToObj.ts';
     import { getValidationErrorByPath } from '@/lib/getValidationErrorByPath.ts';
     import { createTestAgent } from '@/lib/TestAgent.ts';
+    import { saveTest } from '@/lib/testStorage.ts';
 
     const initializeStartTest = () => {
         m.setLocale(document.documentElement.lang);
@@ -67,8 +72,9 @@ const data: FaqItem | null = aboutLevels
         const heading = document.getElementById('testInputHeading');
         const form = document.getElementById('zmDomainTestForm');
         const testSection = document.querySelector('.zm-run-test');
-        const batchMockup = document.getElementById('batch-test-mockup');
-        const batchInput = document.getElementById('batchDomainInput');
+        const batchFeedback = document.getElementById('batch-create-feedback');
+        const batchInput = document.querySelector<HTMLTextAreaElement>('#batchDomainInput');
+        const batchName = document.querySelector<HTMLInputElement>('#batchTestName');
         const batchCounter = document.querySelector('.zm-domain-test__batch-domain-counter span[aria-hidden="true"]');
         const batchCounterLabel = document.querySelector('.zm-domain-test__batch-domain-counter .zm-u-visually-hidden');
         const optionsToggle = document.getElementById('advanced-toggle');
@@ -100,15 +106,15 @@ const data: FaqItem | null = aboutLevels
         };
 
         const updateCounter = () => {
-            if (!(batchInput instanceof HTMLTextAreaElement) || !batchCounter) return;
-            const maxDomains = Number(batchInput.getAttribute('data-max-domains'));
-            const domainLines = batchInput.value.split(/\r?\n/);
+            if (!batchInput || !batchCounter) return;
+            const maxDomains = Number(batchInput.dataset.maxDomains);
+            const lines = batchInput.value.split(/\r?\n/);
 
-            if (domainLines.length > maxDomains) {
-                batchInput.value = domainLines.slice(0, maxDomains).join('\n');
+            if (lines.length > maxDomains) {
+                batchInput.value = lines.slice(0, maxDomains).join('\n');
             }
 
-            const domainCount = batchInput.value.split(/\r?\n/).filter((domain) => domain.trim()).length;
+            const domainCount = batchInput.value.split(/\r?\n/).filter((line) => line.trim()).length;
             batchCounter.textContent = `${domainCount}/${maxDomains}`;
 
             if (batchCounterLabel) {
@@ -117,7 +123,7 @@ const data: FaqItem | null = aboutLevels
         };
 
         const loadBatchLimit = async () => {
-            if (!batchTestingControl || !toggle || !(batchInput instanceof HTMLTextAreaElement)) return;
+            if (!batchTestingControl || !toggle || !batchInput) return;
 
             const maxDomains = await maxAnonymousBatchSize().catch(() => 0);
             if (!Number.isInteger(maxDomains) || maxDomains <= 0) return;
@@ -150,10 +156,11 @@ const data: FaqItem | null = aboutLevels
         if (!(form instanceof HTMLFormElement) || !(testSection instanceof HTMLElement)) return;
 
         const domainInput = form.elements.namedItem('domain');
-        const submitButton = form.querySelector('button[type="submit"]');
+        const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
         const submitLabel = submitButton?.textContent || '';
         const testAgent = createTestAgent();
         let progressBar: HTMLSpanElement | null = null;
+        let creatingBatch = false;
 
         const updateProgress = (progress: number) => {
             if (!progressBar) {
@@ -215,12 +222,44 @@ const data: FaqItem | null = aboutLevels
             }
         });
 
+        const submitBatch = async () => {
+            if (creatingBatch || !batchInput || !batchName || !batchFeedback) return;
+
+            const domains = batchInput.value
+                .split(/\r?\n/)
+                .map((line) => line.trim())
+                .filter(Boolean);
+            if (!domains.length) {
+                batchInput.value = '';
+                batchInput.reportValidity();
+                return;
+            }
+
+            batchFeedback.textContent = '';
+            batchFeedback.classList.remove('zm-input-error');
+            creatingBatch = true;
+            const name = batchName.value.trim();
+
+            try {
+                const id = await createBatch(domains);
+                await saveTest({ id, type: 'batch', name, createdAt: Date.now(), finished: false })
+                    .catch((error) => console.warn('Unable to save test history.', error));
+                activeBatchId.set(id);
+            } catch (error) {
+                batchFeedback.classList.add('zm-input-error');
+                batchFeedback.textContent = getValidationErrorByPath(error, '/domains') ||
+                    (error instanceof ClientError ? error.message : m.batchTestCreateFailed());
+            } finally {
+                creatingBatch = false;
+            }
+        };
+
         form.addEventListener('submit', (event) => {
             event.preventDefault();
             if (!form.reportValidity()) return;
 
             if (toggle?.checked) {
-                if (batchMockup) batchMockup.hidden = false;
+                void submitBatch();
                 return;
             }
 
