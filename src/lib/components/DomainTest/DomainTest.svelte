@@ -17,10 +17,10 @@
 
     type Props = {
         aboutLevels: FaqItem | null;
-        maxBatchDomains: number;
+        maxBatchDomains?: number;
     };
 
-    const { aboutLevels, maxBatchDomains }: Props = $props();
+    const { aboutLevels, maxBatchDomains = 0 }: Props = $props();
 
     let domain = $state('');
     let batchTestName = $state('');

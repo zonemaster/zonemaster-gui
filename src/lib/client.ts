@@ -59,6 +59,17 @@ export async function profileNames(): Promise<string[]> {
     return rpc('profile_names', {}, false);
 }
 
+export async function maxAnonymousBatchSize(): Promise<number> {
+    const result: number | string | { value: number | string } = await rpc(
+        'conf_max_anonymous_batch_size',
+        {},
+        false,
+    );
+    // Some backends return the limit directly instead of wrapping it in an object.
+    const value = typeof result === 'object' ? result.value : result;
+    return typeof value === 'string' ? Number(value) : value;
+}
+
 export type Nameservers = {
     ns: string;
     ip?: string;

@@ -35,28 +35,31 @@ const data: FaqItem | null = aboutLevels
         >
             {m.runTestTitle()}
         </h2>
-        {config.maxBatchDomains > 0 && (
-            <>
-                <RadioButtonSlider
-                    id="batch-testing-toggle"
-                    label={m.batchTesting()}
-                    target="domain-test-input"
-                    controls="domain-test-input"
-                    sessionStorageKey="zm:batch-testing-toggle"
-                />
-            </>
-        )}
+        <div id="batch-testing-control" hidden>
+            <RadioButtonSlider
+                id="batch-testing-toggle"
+                label={m.batchTesting()}
+                target="domain-test-input"
+                controls="domain-test-input"
+                sessionStorageKey="zm:batch-testing-toggle"
+            />
+        </div>
     </div>
-    <DomainTest aboutLevels={data} maxBatchDomains={config.maxBatchDomains} />
-    {config.maxBatchDomains > 0 && <BatchTestMockup />}
+    <DomainTest aboutLevels={data} />
+    <BatchTestMockup />
 </section>
 <script src="./scripts/table-scroll-indicator.js"></script>
 <script>
+    import * as m from '@/messages';
+    import { maxAnonymousBatchSize } from '@/lib/client.ts';
     import formToObj from '@/lib/formToObj.ts';
     import { getValidationErrorByPath } from '@/lib/getValidationErrorByPath.ts';
     import { createTestAgent } from '@/lib/TestAgent.ts';
 
     const initializeStartTest = () => {
+        m.setLocale(document.documentElement.lang);
+
+        const batchTestingControl = document.getElementById('batch-testing-control');
         const batchTestingToggle = document.getElementById('batch-testing-toggle');
         const toggle = batchTestingToggle instanceof HTMLInputElement
             ? batchTestingToggle
@@ -71,10 +74,6 @@ const data: FaqItem | null = aboutLevels
         const optionsToggle = document.getElementById('advanced-toggle');
         const options = document.getElementById('advanced-options');
         const testInput = document.getElementById('domain-test-input');
-
-        if (toggle) {
-            toggle.checked = sessionStorage.getItem('zm:batch-testing-toggle') === 'true';
-        }
 
         const syncBatchMode = () => {
             const batchMode = toggle?.checked ?? false;
@@ -113,8 +112,22 @@ const data: FaqItem | null = aboutLevels
             batchCounter.textContent = `${domainCount}/${maxDomains}`;
 
             if (batchCounterLabel) {
-                batchCounterLabel.textContent = batchCounterLabel.textContent?.replace(/\d+$/, String(maxDomains - domainCount)) || '';
+                batchCounterLabel.textContent = m.batchDomainsRemaining({ count: maxDomains - domainCount });
             }
+        };
+
+        const loadBatchLimit = async () => {
+            if (!batchTestingControl || !toggle || !(batchInput instanceof HTMLTextAreaElement)) return;
+
+            const maxDomains = await maxAnonymousBatchSize().catch(() => 0);
+            if (!Number.isInteger(maxDomains) || maxDomains <= 0) return;
+
+            batchInput.dataset.maxDomains = String(maxDomains);
+            batchInput.placeholder = m.batchDomainNamesPlaceholder({ count: maxDomains });
+            toggle.checked = sessionStorage.getItem('zm:batch-testing-toggle') === 'true';
+            updateCounter();
+            syncBatchMode();
+            batchTestingControl.hidden = false;
         };
 
         toggle?.addEventListener('change', () => {
@@ -225,7 +238,7 @@ const data: FaqItem | null = aboutLevels
         });
 
         syncBatchMode();
-        updateCounter();
+        void loadBatchLimit();
     };
 
     initializeStartTest();
