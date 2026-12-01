@@ -10,6 +10,15 @@ test('uses the batch limit when the RPC result is a string', async ({ page }) =>
     await domains.fill([...allowedDomains, 'extra.example'].join('\n'));
     await expect(domains).toHaveValue(allowedDomains.join('\n'));
     await expect(page.getByText('10/10', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Show options' }).click();
+    await page.getByRole('button', { name: 'Reset the form' }).click();
+    await expect(domains).toHaveValue('');
+    await expect(page.getByText('0/10', { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Batch testing' })).toBeChecked();
+    await expect(domains).toBeEditable();
 });
 
 test('shows progress for an anonymous batch until its tests are finished', async ({ page }) => {

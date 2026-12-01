@@ -64,7 +64,6 @@
     let showExport = $state(false);
     let showShare = $state(false);
     let showURL = $state(false);
-    let allModulesExpanded = $state(false);
 
     function onCheck({ target }: Event) {
         const { value, checked } = target as HTMLInputElement;
@@ -92,10 +91,10 @@
         filter.query = (target as HTMLInputElement).value;
     }
 
-    function toggleAllModules() {
+    function toggleAllModules(event: Event & { currentTarget: HTMLInputElement }) {
         const modules = Object.keys(result.modulesMap);
 
-        if (allModulesExpanded) {
+        if (event.currentTarget.checked) {
             expandAll(modules);
             return;
         }
@@ -122,11 +121,7 @@
         }
     });
 
-    let shareUrl = window.location.href;
-
-    if (shareUrl.includes('#')) {
-        shareUrl = shareUrl.split('#')[0];
-    }
+    const shareUrl = window.location.href.split('#')[0];
 
     let TLDURL = window.location.href;
 </script>
@@ -367,13 +362,12 @@
                 <RadioButtonSlider
                     id="expand-all-modules-toggle"
                     label={m.expandAll()}
-                    target="result-modules"
-                    bind:checked={allModulesExpanded}
+                    controls="result-modules"
                     onChange={toggleAllModules}
                 />
             </Stack>
         </fieldset>
-        <div data-radio-button-slider-container="result-modules">
+        <div id="result-modules">
             <Stack vertical gap="xs">
                 {#each result.modules as module}
                     {#key module}

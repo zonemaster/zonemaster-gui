@@ -1,86 +1,137 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
+    import * as m from '@/messages';
     import Button from '../Button/Button.svelte';
     import Input from '../Input/Input.svelte';
-    import * as m from '@/messages';
-    import { getLocale } from '@/messages';
     import Switch from '@/lib/components/Switch/Switch.svelte';
     import Advanced from '@/lib/components/DomainTest/Advanced.svelte';
     import Grid from '@/lib/components/Grid/Grid.svelte';
     import Stack from '@/lib/components/Stack/Stack.svelte';
     import Result from '@/lib/components/DomainTest/Result.svelte';
+    import BatchProgress from '@/lib/components/BatchTest/BatchProgress.svelte';
+    import RadioButtonSlider from '@/lib/components/RadioButtonSlider/RadioButtonSlider.svelte';
     import { machine, transition } from '@/lib/machine.svelte.ts';
     import Route from '@/lib/components/Route/Route.svelte';
+    import { createBatch, maxAnonymousBatchSize } from '@/lib/client.ts';
+    import { ClientError } from '@/lib/ClientError.ts';
     import formToObj from '@/lib/formToObj.ts';
-    import type { FaqItem } from '@/content.config.ts';
     import { getValidationErrorByPath } from '@/lib/getValidationErrorByPath.ts';
-    import { onMount } from 'svelte';
+    import { saveTest } from '@/lib/testStorage.ts';
+    import type { FaqItem } from '@/content.config.ts';
 
-    type Props = {
-        aboutLevels: FaqItem | null;
-        maxBatchDomains?: number;
-    };
+    const {
+        aboutLevels,
+        batchTesting = false,
+    }: { aboutLevels: FaqItem | null; batchTesting?: boolean } = $props();
+    const batchModeKey = 'zm:batch-testing-toggle';
 
-    const { aboutLevels, maxBatchDomains = 0 }: Props = $props();
-
-    let domain = $state('');
-    let batchTestName = $state('');
     let advanced = $state(false);
-    let batchDomainInput = $state<HTMLTextAreaElement>();
-    let batchDomainCount = $state(0);
-    let batchDomainsRemaining = $derived(maxBatchDomains - batchDomainCount);
-    let { currentState, currentContext, previousState } = $derived(machine);
+    let batchMode = $state(false);
+    let maxBatchDomains = $state(0);
+    let batchName = $state('');
+    let batchDomains = $state('');
+    let batchInput = $state<HTMLTextAreaElement>();
+    let batchError = $state('');
+    let batchId = $state<string>();
+    let creatingBatch = false;
 
-    function growBatchInput() {
-        if (!batchDomainInput) {
-            return;
-        }
+    const batchDomainCount = $derived(
+        batchDomains.split(/\r?\n/).filter((line) => line.trim()).length,
+    );
+    const { currentState, currentContext, previousState } = $derived(machine);
+    const isTesting = $derived(currentState === 'testing');
+    const domainError = $derived(
+        getValidationErrorByPath(currentContext.error, '/domain') ||
+            (currentContext.error ? currentContext.error.message : false),
+    );
 
-        batchDomainInput.style.height = 'auto';
-        batchDomainInput.style.height = `${batchDomainInput.scrollHeight}px`;
+    async function loadBatchLimit() {
+        const limit = await maxAnonymousBatchSize().catch(() => 0);
+        if (!Number.isInteger(limit) || limit <= 0) return;
+
+        batchMode = sessionStorage.getItem(batchModeKey) === 'true';
+        maxBatchDomains = limit;
     }
 
-    function handleBatchInput(event: Event) {
-        const input = event.currentTarget as HTMLTextAreaElement;
-        const domains = input.value.split(/\r?\n/);
+    function rememberBatchMode(
+        event: Event & { currentTarget: HTMLInputElement },
+    ) {
+        sessionStorage.setItem(
+            batchModeKey,
+            String(event.currentTarget.checked),
+        );
+    }
 
-        if (domains.length > maxBatchDomains) {
-            input.value = domains.slice(0, maxBatchDomains).join('\n');
+    function updateBatchDomains(
+        event: Event & { currentTarget: HTMLTextAreaElement },
+    ) {
+        const input = event.currentTarget;
+        const lines = input.value.split(/\r?\n/);
+        if (lines.length > maxBatchDomains) {
+            input.value = lines.slice(0, maxBatchDomains).join('\n');
         }
+    }
 
-        batchDomainCount = input.value
+    async function startBatch() {
+        if (creatingBatch) return;
+
+        const domains = batchDomains
             .split(/\r?\n/)
-            .filter((domain) => domain.trim()).length;
+            .map((line) => line.trim())
+            .filter(Boolean);
+        if (!domains.length) {
+            batchDomains = '';
+            if (batchInput) {
+                batchInput.value = '';
+                batchInput.reportValidity();
+            }
+            return;
+        }
 
-        growBatchInput();
+        batchError = '';
+        creatingBatch = true;
+        const name = batchName.trim();
+
+        try {
+            const id = await createBatch(domains);
+            await saveTest({
+                id,
+                type: 'batch',
+                name,
+                createdAt: Date.now(),
+                finished: false,
+            }).catch((error) =>
+                console.warn('Unable to save test history.', error),
+            );
+            batchId = id;
+        } catch (error) {
+            batchError =
+                getValidationErrorByPath(error, '/domains') ||
+                (error instanceof ClientError
+                    ? error.message
+                    : m.batchTestCreateFailed());
+        } finally {
+            creatingBatch = false;
+        }
     }
 
-    function startTest(e: Event) {
-        e.preventDefault();
+    function startTest(
+        event: SubmitEvent & { currentTarget: HTMLFormElement },
+    ) {
+        event.preventDefault();
+        if (isTesting || !event.currentTarget.reportValidity()) return;
 
-        const form = e.target as HTMLFormElement;
-
-        if (!form.reportValidity()) {
+        if (batchMode) {
+            void startBatch();
             return;
         }
 
-        const formData: Record<string, any> = formToObj(form);
-
-        if (!formData.domain) {
-            return;
-        }
-
-        if (
-            document.getElementById('domain-test-input')?.dataset
-                .radioButtonSliderState === 'on'
-        ) {
-            document.dispatchEvent(new CustomEvent('zm:show-batch-test-mockup'));
-            return;
-        }
+        const formData: Record<string, any> = formToObj(event.currentTarget);
+        if (!formData.domain) return;
 
         if (formData.iptype) {
             formData.ipv4 = formData.iptype !== 'ipv6';
             formData.ipv6 = formData.iptype !== 'ipv4';
-
             delete formData.iptype;
         }
 
@@ -89,36 +140,50 @@
 
     $effect(() => {
         if (currentState === 'complete' && previousState === 'testing') {
-            const base = import.meta.env.BASE_URL;
-            document.location.href = `${base}${getLocale()}/result/${currentContext.testId}/`;
+            document.location.href = `${import.meta.env.BASE_URL}${m.getLocale()}/result/${currentContext.testId}/`;
             transition('RESET');
         }
     });
 
     onMount(() => {
+        m.setLocale(document.documentElement.lang);
         document.body.dataset.domainTestHydrated = 'true';
-
-        const animationFrame = requestAnimationFrame(() => {
-            document.dispatchEvent(new Event('zm:sync-radio-button-slider'));
-        });
-
-        return () => cancelAnimationFrame(animationFrame);
+        if (batchTesting) void loadBatchLimit();
     });
 </script>
+
+{#if batchTesting}
+    <div class="zm-test-input-heading">
+        <h2 id="testInputHeading">
+            {batchMode ? m.runBatchTestTitle() : m.runTestTitle()}
+        </h2>
+        {#if maxBatchDomains > 0}
+            <div id="batch-testing-control">
+                <RadioButtonSlider
+                    id="batch-testing-toggle"
+                    label={m.batchTesting()}
+                    controls="domain-test-input"
+                    bind:checked={batchMode}
+                    onChange={rememberBatchMode}
+                />
+            </div>
+        {/if}
+    </div>
+{/if}
 
 <form
     id="zmDomainTestForm"
     novalidate
     onsubmit={startTest}
-    class="zm-domain-test {currentState === 'testing' ? 'zm-is-testing' : ''}"
+    class="zm-domain-test {isTesting ? 'zm-is-testing' : ''}"
 >
     <Stack wrap class="zm-domain-test__controls">
         <div
             id="domain-test-input"
             class="zm-domain-test__progress"
-            data-radio-button-slider-container="domain-test-input"
+            data-radio-button-slider-state={batchMode ? 'on' : 'off'}
         >
-            <div data-radio-button-slider-value="off">
+            <div hidden={batchMode}>
                 <label class="zm-u-visually-hidden" for="domainInput"
                     >{m.domainName()}</label
                 >
@@ -127,70 +192,74 @@
                     name="domain"
                     id="domainInput"
                     type="text"
-                    data-radio-button-slider-control
-                    bind:value={domain}
                     placeholder={m.domainName()}
-                    disabled={currentState === 'testing'}
-                    class={currentState === 'finished' ? 'finished' : undefined}
-                    error={getValidationErrorByPath(
-                        currentContext.error,
-                        '/domain',
-                    )}
+                    disabled={batchMode || isTesting}
+                    error={domainError}
                 />
             </div>
-            <div data-radio-button-slider-value="on" hidden>
-                <div class="zm-domain-test__batch-name">
-                    <Grid cols={2} gap={false}>
-                        <div>
-                            <label class="zm-u-visually-hidden" for="batchTestName">
-                                {m.batchTestName()}
-                            </label>
-                            <Input
-                                required
-                                name="batchTestName"
-                                id="batchTestName"
-                                type="text"
-                                bind:value={batchTestName}
-                                placeholder={m.batchTestName()}
-                                disabled
-                                data-radio-button-slider-control
-                            />
-                        </div>
-                    </Grid>
+            {#if batchTesting}
+                <div hidden={!batchMode}>
+                    <div class="zm-domain-test__batch-name">
+                        <Grid cols={2} gap={false}>
+                            <div>
+                                <label
+                                    class="zm-u-visually-hidden"
+                                    for="batchTestName"
+                                >
+                                    {m.batchTestName()}
+                                </label>
+                                <Input
+                                    required
+                                    name="batchTestName"
+                                    id="batchTestName"
+                                    type="text"
+                                    bind:value={batchName}
+                                    placeholder={m.batchTestName()}
+                                    disabled={!batchMode}
+                                />
+                            </div>
+                        </Grid>
+                    </div>
+                    <label class="zm-u-visually-hidden" for="batchDomainInput"
+                        >{m.domainNames()}</label
+                    >
+                    <div class="zm-domain-test__batch-input-wrapper">
+                        <textarea
+                            bind:this={batchInput}
+                            required
+                            disabled={!batchMode}
+                            name="domain"
+                            id="batchDomainInput"
+                            class="zm-input zm-domain-test__batch-input"
+                            rows="5"
+                            bind:value={batchDomains}
+                            placeholder={m.batchDomainNamesPlaceholder({
+                                count: maxBatchDomains,
+                            })}
+                            aria-describedby="batch-testing-toggle-label"
+                            oninput={updateBatchDomains}
+                        ></textarea>
+                        <output
+                            class="zm-domain-test__batch-domain-counter"
+                            aria-live="polite"
+                        >
+                            <span aria-hidden="true"
+                                >{batchDomainCount}/{maxBatchDomains}</span
+                            >
+                            <span class="zm-u-visually-hidden">
+                                {m.batchDomainsRemaining({
+                                    count: maxBatchDomains - batchDomainCount,
+                                })}
+                            </span>
+                        </output>
+                    </div>
                 </div>
-                <label class="zm-u-visually-hidden" for="batchDomainInput"
-                    >{m.domainNames()}</label
-                >
-                <div class="zm-domain-test__batch-input-wrapper">
-                    <textarea
-                        bind:this={batchDomainInput}
-                        required
-                        disabled
-                        name="domain"
-                        id="batchDomainInput"
-                        class="zm-input zm-domain-test__batch-input"
-                        data-radio-button-slider-control
-                        rows="5"
-                        data-max-domains={maxBatchDomains}
-                        placeholder={m.batchDomainNamesPlaceholder({ count: maxBatchDomains })}
-                        aria-describedby="batch-testing-toggle-label"
-                        oninput={handleBatchInput}
-                    ></textarea>
-                    <output class="zm-domain-test__batch-domain-counter" aria-live="polite">
-                        <span aria-hidden="true">{batchDomainCount}/{maxBatchDomains}</span>
-                        <span class="zm-u-visually-hidden">
-                            {m.batchDomainsRemaining({ count: batchDomainsRemaining })}
-                        </span>
-                    </output>
-                </div>
-            </div>
-            {#if currentState === 'testing'}
-                {#key currentState}
-                    <span
-                        class="zm-domain-test__progress-bar"
-                        style="width: {currentContext.progress}%"
-                    ></span>
-                {/key}
+            {/if}
+            {#if isTesting}
+                <span
+                    class="zm-domain-test__progress-bar"
+                    style:width={`${currentContext.progress}%`}
+                ></span>
             {/if}
         </div>
         <Switch
@@ -201,13 +270,9 @@
         >
             {advanced ? m.hideOptions() : m.showOptions()}
         </Switch>
-        <Button
-            type="submit"
-            disabled={currentState === 'testing'}
-            variant="primary"
-        >
-            {currentState !== 'testing' ? m.startTestBtn() : m.runningTest()}
-            {#if currentState === 'testing'}
+        <Button type="submit" disabled={isTesting} variant="primary">
+            {isTesting ? m.runningTest() : m.startTestBtn()}
+            {#if isTesting}
                 {currentContext.progress}%
             {/if}
         </Button>
@@ -216,6 +281,20 @@
         <Advanced />
     </div>
 </form>
+{#if batchTesting}
+    <div>
+        <div
+            id="batch-create-feedback"
+            role="status"
+            class:zm-input-error={batchError}
+        >
+            {batchError}
+        </div>
+        {#if batchId}
+            <BatchProgress {batchId} />
+        {/if}
+    </div>
+{/if}
 <Route path="/result/:id">
     <Result {aboutLevels} />
 </Route>

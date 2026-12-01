@@ -4,17 +4,14 @@
     import { getBatchStatus, getTestParams, isBatchFinished } from '@/lib/client.ts';
     import { finishStoredTest } from '@/lib/testStorage.ts';
     import * as m from '@/messages';
-    import { activeBatchId } from './activeBatchId.ts';
     import BatchTest, { type BatchTestEntry } from './BatchTest.svelte';
 
-    const { batchId, children }: { batchId?: string; children?: Snippet<[BatchTestEntry[]]> } = $props();
-    const id = $derived(batchId ?? $activeBatchId);
+    const { batchId, children }: { batchId: string; children?: Snippet<[BatchTestEntry[]]> } = $props();
     let tests = $state<BatchTestEntry[] | null>(null);
     let loadFailed = $state(false);
 
     $effect(() => {
-        const currentId = id;
-        if (!currentId) return;
+        const currentId = batchId;
 
         tests = null;
         loadFailed = false;
@@ -81,14 +78,12 @@
     });
 </script>
 
-{#if id}
-    {#if loadFailed}
-        <p role="status">{m.batchTestProgressUnavailable()}</p>
-    {/if}
+{#if loadFailed}
+    <p role="status">{m.batchTestProgressUnavailable()}</p>
+{/if}
 
-    {#if tests && children}
-        {@render children(tests)}
-    {:else if tests}
-        <BatchTest {tests} />
-    {/if}
+{#if tests && children}
+    {@render children(tests)}
+{:else if tests}
+    <BatchTest {tests} />
 {/if}
