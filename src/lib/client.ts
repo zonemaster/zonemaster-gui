@@ -167,6 +167,15 @@ export async function getTestParams(testId: string): Promise<StartDomainTestData
     return rpc('get_test_params', { test_id: testId }, false);
 }
 
+export type TldUrlData = {
+    tld?: string;
+    url?: string;
+};
+
+export async function getTldUrl(domain: string): Promise<TldUrlData> {
+    return rpc('get_tld_url', { domain }, false);
+}
+
 export type ParentZoneData = {
     ds_list: DSInfo[];
     ns_list: Nameservers[];
