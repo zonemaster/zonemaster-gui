@@ -2,6 +2,7 @@ import { startDomainTest, testProgress } from '@/lib/client.js';
 import StateMachine from '@/lib/StateMachine.ts';
 import config from '@/config.ts';
 import type { ValidationError } from '@/types.ts';
+import { finishStoredTest, saveTest } from '@/lib/testStorage.ts';
 
 type DomainTestContext = {
     domain: string | null;
@@ -33,7 +34,14 @@ export function createTestAgent() {
                         context.error = false;
 
                         startDomainTest(data)
-                            .then((testId) => {
+                            .then(async (testId) => {
+                                await saveTest({
+                                    id: testId,
+                                    type: 'single',
+                                    domain: data.domain,
+                                    createdAt: Date.now(),
+                                    finished: false,
+                                }).catch((error) => console.warn('Unable to save test history.', error));
                                 context.testId = testId;
                                 TestAgent.transition('PROGRESS', {
                                     progress: 0,
@@ -54,7 +62,7 @@ export function createTestAgent() {
                     ERROR: 'idle',
                 },
                 actions: {
-                    PROGRESS: (context, payload) => {
+                    PROGRESS: async (context, payload) => {
                         context.progress = payload.progress;
 
                         document.title = config.setTitle(
@@ -62,21 +70,24 @@ export function createTestAgent() {
                         );
 
                         if (context.progress >= 100) {
+                            if (context.testId) {
+                                await finishStoredTest(context.testId)
+                                    .catch((error) => console.warn('Unable to update test history.', error));
+                            }
                             TestAgent.transition('COMPLETE', { progress: 0 });
-                        } else {
-                            setTimeout(() => {
-                                if (
-                                    context.testId &&
-                                    TestAgent.getState() === 'testing'
-                                ) {
-                                    testProgress(context.testId).then((res) => {
-                                        TestAgent.transition('PROGRESS', {
-                                            progress: res,
-                                        });
-                                    });
-                                }
-                            }, config.pollingInterval);
+                            return;
                         }
+
+                        setTimeout(() => {
+                            if (!context.testId || TestAgent.getState() !== 'testing') return;
+
+                            testProgress(context.testId)
+                                .then((progress) => TestAgent.transition('PROGRESS', { progress }))
+                                .catch((error) => {
+                                    context.error = error;
+                                    TestAgent.transition('ERROR', error);
+                                });
+                        }, config.pollingInterval);
                     },
                 },
             },

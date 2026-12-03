@@ -1,7 +1,7 @@
 ---
 import * as m from '@/messages';
 import { getEntry } from 'astro:content';
-import DomainTest from '../../lib/components/DomainTest/DomainTest.svelte';
+import TestResult from '@/lib/components/DomainTest/TestResult.svelte';
 import config from '@/config';
 import type { FaqItem } from '../../content.config';
 
@@ -17,7 +17,6 @@ const data: FaqItem | null = aboutLevels
     : null;
 ---
 
-<h1 class="container zm-u-align-center">{m.resultTitle()}</h1>
-<section class="zm-run-test rhythm">
-    <DomainTest aboutLevels={data} client:load />
-</section>
+<TestResult aboutLevels={data} client:only="svelte">
+    <h1 slot="fallback" class="container zm-u-align-center">{m.resultTitle()}</h1>
+</TestResult>
