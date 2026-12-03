@@ -9,11 +9,13 @@
     const { batchId }: { batchId: string } = $props();
     const myTestsUrl = `${import.meta.env.BASE_URL}${m.getLocale()}/my-tests/`;
     let createdAt = $state<number>();
+    let isStoredBatch = $state(false);
 
     onMount(() => {
         document.title = config.setTitle(m.batchTestResult());
         getStoredTest(batchId).then((test) => {
             if (test?.type !== 'batch') return;
+            isStoredBatch = true;
             createdAt = test.createdAt;
             if (test.name) document.title = config.setTitle(test.name);
         }).catch((error) => console.warn('Unable to read test history.', error));
@@ -27,6 +29,7 @@
         {#snippet children(tests)}
             <TestHistoryTable
                 caption={m.batchTestTests()}
+                animateRows
                 rows={tests.map((test) => ({
                     id: test.id,
                     name: test.domain,
@@ -38,10 +41,12 @@
             />
         {/snippet}
     </BatchProgress>
-    <div class="zm-batch-tests__back">
-        <a class="zm-button" href={myTestsUrl}>
-            <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            {m.myTestsNav()}
-        </a>
-    </div>
+    {#if isStoredBatch}
+        <div class="zm-batch-tests__back">
+            <a class="zm-button" href={myTestsUrl}>
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                {m.myTestsNav()}
+            </a>
+        </div>
+    {/if}
 </section>

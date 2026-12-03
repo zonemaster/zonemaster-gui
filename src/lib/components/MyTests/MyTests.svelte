@@ -83,7 +83,9 @@
 {:else if !tests}
     <p role="status">{m.fetching()}</p>
 {:else if tests.length === 0}
-    <p>{m.myTestsEmpty()}</p>
+    <div class="zm-u-align-center">
+        <p class="u-m-x-auto">{m.myTestsEmpty()}</p>
+    </div>
 {:else}
     <TestHistoryTable caption={m.testHistory()} rows={tests.map(toHistoryRow)} />
 {/if}

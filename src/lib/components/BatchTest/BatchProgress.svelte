@@ -9,13 +9,16 @@
     const { batchId, children }: { batchId: string; children?: Snippet<[BatchTestEntry[]]> } = $props();
     let tests = $state<BatchTestEntry[] | null>(null);
     let loadFailed = $state(false);
+    let announcement = $state('');
 
     $effect(() => {
         const currentId = batchId;
 
         tests = null;
         loadFailed = false;
+        announcement = '';
         const domains = new Map<string, string>();
+        let previousStatuses: Map<string, BatchTestEntry['status']> | undefined;
         const resultBase = `${import.meta.env.BASE_URL}${m.getLocale()}/result/`;
         let stopped = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -53,7 +56,17 @@
                 })));
                 if (stopped) return;
 
+                if (previousStatuses) {
+                    const finished = rows.filter((row) =>
+                        row.status === 'finished' && previousStatuses?.get(row.id) !== 'finished',
+                    );
+                    if (finished.length) {
+                        announcement = `${m.batchTestFinished()}: ${finished.map((row) => row.domain || row.id).join(', ')}`;
+                    }
+                }
+                previousStatuses = new Map(rows.map((row) => [row.id, row.status]));
                 tests = rows.sort((first, second) =>
+                    Number(second.status === 'finished') - Number(first.status === 'finished') ||
                     first.domain.localeCompare(second.domain) || first.id.localeCompare(second.id),
                 );
                 loadFailed = false;
@@ -77,6 +90,8 @@
         };
     });
 </script>
+
+<div class="zm-u-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
 
 {#if loadFailed}
     <p role="status">{m.batchTestProgressUnavailable()}</p>

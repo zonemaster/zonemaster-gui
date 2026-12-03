@@ -1,5 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { flip } from 'svelte/animate';
+    import { batchRowAnimationDuration } from '@/lib/batchRowAnimation.ts';
     import { observeTableScroll } from '@/lib/observeTableScroll.ts';
     import * as m from '@/messages';
 
@@ -54,7 +56,7 @@
         </thead>
         <tbody>
             {#each tests as test (test.id)}
-                <tr class={`zm-batch-test__row zm-batch-test__row--${test.status}`}>
+                <tr class={`zm-batch-test__row zm-batch-test__row--${test.status}`} animate:flip={{ duration: batchRowAnimationDuration }}>
                     <td>
                         {test.domain || '—'}
                     </td>

@@ -1,5 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { flip } from 'svelte/animate';
+    import { batchRowAnimationDuration } from '@/lib/batchRowAnimation.ts';
     import * as m from '@/messages';
     import type { BatchTestEntry } from '@/lib/components/BatchTest/BatchTest.svelte';
     import { observeTableScroll } from '@/lib/observeTableScroll.ts';
@@ -13,7 +15,7 @@
         resultUrl?: string;
     };
 
-    const { caption, rows }: { caption: string; rows: TestHistoryRow[] } = $props();
+    const { caption, rows, animateRows = false }: { caption: string; rows: TestHistoryRow[]; animateRows?: boolean } = $props();
     let wrapper: HTMLDivElement;
     const dateLabel = new Intl.DateTimeFormat(m.getLocale(), { dateStyle: 'short' });
     const dateTimeLabel = new Intl.DateTimeFormat(m.getLocale(), { dateStyle: 'short', timeStyle: 'short' });
@@ -55,7 +57,7 @@
                     {@const status = statuses[row.status]}
                     {@const statusLabel = status.label()}
                     {@const resultLabel = row.type === 'batch' ? m.myTestsShowBatchTests() : m.batchTestGoToResult()}
-                    <tr class={`zm-batch-test__row zm-batch-test__row--${row.status}`}>
+                    <tr class={`zm-batch-test__row zm-batch-test__row--${row.status}`} animate:flip={{ duration: animateRows ? batchRowAnimationDuration : 0 }}>
                         <td data-row-header="true" title={row.name}>{row.name || '—'}</td>
                         <td>{row.type === 'batch' ? m.myTestsBatch() : m.myTestsSingle()}</td>
                         <td>{row.id}</td>

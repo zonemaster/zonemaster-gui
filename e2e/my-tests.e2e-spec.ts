@@ -55,19 +55,28 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
 
     await page.goto('/en/my-tests/');
     await expect(page.getByText('You haven’t started any tests in this browser yet.')).toBeVisible();
+    await expect(page.locator('[data-my-tests-menu-item]')).toBeHidden();
 
     await page.goto('/en/');
+    const menuLink = page.locator('[data-my-tests-menu-item]');
+    await expect(menuLink).toBeHidden();
     await page.getByRole('textbox', { name: 'Domain name', exact: true }).fill('example.org');
     await page.getByRole('button', { name: 'Run test' }).click();
     await expect(page).toHaveTitle(/0% example\.org/);
+    await expect(menuLink).toBeVisible();
 
     await page.goto('/en/my-tests/');
+    await expect(menuLink).toBeVisible();
     const single = page.getByRole('row').filter({ hasText: 'example.org' });
     await expect(single.getByRole('img', { name: 'Test in progress' })).toBeVisible();
 
     singleFinished = true;
     await page.reload();
     await expect(single.getByRole('link', { name: 'Go to test result' })).toHaveAttribute('href', `/en/result/${singleId}/`);
+
+    await page.goto(`/en/result/${batchId}/`);
+    await expect(page.getByRole('table', { name: 'Tests in this batch' })).toBeVisible();
+    await expect(page.locator('.zm-batch-tests__back')).toHaveCount(0);
 
     await page.goto('/en/');
     await page.getByRole('switch', { name: 'Batch testing' }).check();
@@ -85,6 +94,7 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await history.getByRole('link', { name: 'Show tests in batch' }).click();
     await expect(page).toHaveURL(`/en/result/${batchId}/`);
     await expect(page.getByRole('heading', { name: 'Batch test result' })).toBeVisible();
+    await expect(page.locator('.zm-batch-tests__back').getByRole('link', { name: 'My tests' })).toHaveAttribute('href', '/en/my-tests/');
     const batchTest = page.getByRole('row').filter({ hasText: 'example.net' });
     await expect(batchTest.getByRole('img', { name: 'Test in progress' })).toHaveCSS('animation-name', 'batch-test-spin');
 
