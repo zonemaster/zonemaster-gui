@@ -65,8 +65,16 @@
 }
 
 .zm-domain-test__controls:has(
+    .zm-domain-test__progress[data-radio-button-slider-state='off']
+) {
+    row-gap: var(--spacing-xs);
+}
+
+.zm-domain-test__controls:has(
     .zm-domain-test__progress[data-radio-button-slider-state='on']
 ) {
+    row-gap: var(--spacing-s);
+
     .zm-domain-test__progress {
         flex-basis: 100%;
     }
@@ -133,6 +141,10 @@ textarea.zm-domain-test__batch-input {
 
 .zm-domain-test__batch-name {
     margin-bottom: var(--spacing-s);
+}
+
+.zm-domain-test__batch-options > .zm-alert {
+    margin-top: var(--spacing-s);
 }
 
 .zm-domain-test__general {

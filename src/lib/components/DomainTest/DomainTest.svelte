@@ -277,7 +277,7 @@
             {/if}
         </Button>
     </Stack>
-    <div id="advanced-options" hidden={!advanced}>
+    <div id="advanced-options" class:zm-domain-test__batch-options={batchMode} hidden={!advanced}>
         <Advanced />
     </div>
 </form>
