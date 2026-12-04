@@ -29,8 +29,13 @@ Follow the [custom Zonemaster-GUI installation] guide.
 
 ## Development
 
-To set up your development environment follow the instructions in
-[custom Zonemaster-GUI installation].
+To set up your development environment:
+
+1. Clone the repository
+2. Run `npm install`
+3. Run `cp .env.example .env`
+4. Set the URL to your Zonemaster backend in the `.env` file
+5. Run `npm run dev`
 
 
 ## Documentation
