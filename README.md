@@ -2,14 +2,14 @@
 
 ## Overview
 
-Zonemaster GUI is the web interface component of the Zonemaster project, a tool
+Zonemaster-GUI is the web interface component of the Zonemaster project, a tool
 designed for DNS validation and testing. For a comprehensive overview of the
 Zonemaster software go to the [Zonemaster documentation].
 
 
 ## Prerequisites
 
-Before installing the Zonemaster GUI, ensure you have the Zonemaster Engine and
+Before installing the Zonemaster-GUI, ensure you have the Zonemaster Engine and
 Zonemaster-Backend setup. Refer to the [Zonemaster-Engine installation] and
 [Zonemaster-Backend installation] guides.
 
@@ -65,7 +65,7 @@ Zonemaster-GUI version. That `zip` file can replace the file downloaded in the
 
 ## License
 
-For license see the [LICENSE](LICENSE) file included in this repository.
+For the license, see the [LICENSE](LICENSE) file included in this repository.
 
 Images `src/assets/images/person_looking_at_computer.svg` and
 `src/assets/images/world_connected.svg` are taken from <https://undraw.co>.
