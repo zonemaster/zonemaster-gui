@@ -77,10 +77,9 @@ Images `src/assets/images/person_looking_at_computer.svg` and
 See [full license](https://undraw.co/license) of those.
 
 
-[Backend Configuration]:            https://doc.zonemaster.net/latest/configuration/backend.html
-[GUI Configuration]:                https://doc.zonemaster.net/latest/configuration/gui/README.html
-[Installation instructions]:        https://doc.zonemaster.net/latest/installation/zonemaster-gui.html
-[Public documentation]:             https://doc.zonemaster.net/latest/README.html
-[Zonemaster-Engine installation]:   https://doc.zonemaster.net/latest/installation/zonemaster-engine.html
-[Zonemaster-Backend installation]:  https://doc.zonemaster.net/latest/installation/zonemaster-backend.html
-[Zonemaster repository]:            https://github.com/zonemaster/zonemaster
+[GUI Configuration]:                     https://doc.zonemaster.net/latest/configuration/gui/README.html
+[Installation instructions]:             https://doc.zonemaster.net/latest/installation/zonemaster-gui.html
+[Public documentation]:                  https://doc.zonemaster.net/latest/README.html
+[Zonemaster-Backend installation]:       https://doc.zonemaster.net/latest/installation/zonemaster-backend.html
+[Zonemaster-Engine installation]:        https://doc.zonemaster.net/latest/installation/zonemaster-engine.html
+[Zonemaster repository]:                 https://github.com/zonemaster/zonemaster
