@@ -262,14 +262,16 @@
                 ></span>
             {/if}
         </div>
-        <Switch
-            id="advanced-toggle"
-            controls="advanced-options"
-            active={advanced}
-            onClick={() => (advanced = !advanced)}
-        >
-            {advanced ? m.hideOptions() : m.showOptions()}
-        </Switch>
+        {#if !batchMode}
+            <Switch
+                id="advanced-toggle"
+                controls="advanced-options"
+                active={advanced}
+                onClick={() => (advanced = !advanced)}
+            >
+                {advanced ? m.hideOptions() : m.showOptions()}
+            </Switch>
+        {/if}
         <Button type="submit" disabled={isTesting} variant="primary">
             {isTesting ? m.runningTest() : m.startTestBtn()}
             {#if isTesting}
@@ -277,7 +279,7 @@
             {/if}
         </Button>
     </Stack>
-    <div id="advanced-options" class:zm-domain-test__batch-options={batchMode} hidden={!advanced}>
+    <div id="advanced-options" hidden={batchMode || !advanced}>
         <Advanced />
     </div>
 </form>

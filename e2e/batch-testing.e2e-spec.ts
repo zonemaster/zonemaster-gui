@@ -2,7 +2,14 @@ import { expect, test } from './global-setup';
 
 test('uses the batch limit when the RPC result is a string', async ({ page }) => {
     await page.goto('/en/');
-    await page.getByRole('switch', { name: 'Batch testing' }).check();
+    const toggle = page.getByRole('switch', { name: 'Batch testing' });
+    await expect(toggle).toBeEnabled();
+    await page.getByRole('button', { name: 'Show options' }).click();
+    const reset = page.getByRole('button', { name: 'Reset the form' });
+    await expect(reset).toBeVisible();
+    await toggle.check();
+    await expect(page.locator('#advanced-toggle')).toBeHidden();
+    await expect(reset).toBeHidden();
 
     const domains = page.getByPlaceholder('Domain names, one per row, 10 domains maximum');
     const allowedDomains = Array.from({ length: 10 }, (_, index) => `domain-${index + 1}.example`);
@@ -11,10 +18,9 @@ test('uses the batch limit when the RPC result is a string', async ({ page }) =>
     await expect(domains).toHaveValue(allowedDomains.join('\n'));
     await expect(page.getByText('10/10', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Show options' }).click();
-    await page.getByRole('button', { name: 'Reset the form' }).click();
-    await expect(domains).toHaveValue('');
-    await expect(page.getByText('0/10', { exact: true })).toBeVisible();
+    await toggle.uncheck();
+    await expect(reset).toBeVisible();
+    await toggle.check();
 
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Batch testing' })).toBeChecked();
@@ -81,7 +87,6 @@ test('shows progress for an anonymous batch until its tests are finished', async
     const menuItem = page.locator('[data-my-tests-menu-item]');
     await expect(menuItem).toBeHidden();
     await toggle.check();
-    await expect(page.getByRole('button', { name: 'Show options' })).toBeVisible();
     const name = page.getByPlaceholder('Choose a batch test name');
     await name.fill('Example batch');
     const domains = page.getByRole('textbox', { name: 'Domain names' });

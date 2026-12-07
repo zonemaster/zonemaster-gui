@@ -143,10 +143,6 @@ textarea.zm-domain-test__batch-input {
     margin-bottom: var(--spacing-s);
 }
 
-.zm-domain-test__batch-options > .zm-alert {
-    margin-top: var(--spacing-s);
-}
-
 .zm-domain-test__general {
     all: unset;
     display: block;
