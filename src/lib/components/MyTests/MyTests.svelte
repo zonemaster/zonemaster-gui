@@ -87,5 +87,9 @@
         <p class="u-m-x-auto">{m.myTestsEmpty()}</p>
     </div>
 {:else}
-    <TestHistoryTable caption={m.testHistory()} rows={tests.map(toHistoryRow)} />
+    <TestHistoryTable
+        caption={m.testHistory()}
+        nameHeading={m.myTestsDomainOrBatchName()}
+        rows={tests.map(toHistoryRow)}
+    />
 {/if}

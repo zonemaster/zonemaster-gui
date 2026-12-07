@@ -15,6 +15,7 @@
     "myTestsTableCaption": "Tester",
     "myTestsLink": "Visa",
     "myTestsTestType": "Testtyp",
+    "myTestsDomainOrBatchName": "Domän / Batchnamn",
     "myTestsTestId": "ID",
     "myTestsDate": "Datum",
     "myTestsSingle": "Enskilt",

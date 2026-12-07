@@ -15,6 +15,7 @@
     "myTestsTableCaption": "Testit",
     "myTestsLink": "Näytä",
     "myTestsTestType": "Testityyppi",
+    "myTestsDomainOrBatchName": "Verkkotunnus / Erän nimi",
     "myTestsTestId": "ID",
     "myTestsDate": "Päivämäärä",
     "myTestsSingle": "Yksittäinen",

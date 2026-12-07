@@ -21,7 +21,14 @@
         rows,
         animateRows = false,
         showTime = false,
-    }: { caption: string; rows: TestHistoryRow[]; animateRows?: boolean; showTime?: boolean } = $props();
+        nameHeading = m.batchTestDomain(),
+    }: {
+        caption: string;
+        rows: TestHistoryRow[];
+        animateRows?: boolean;
+        showTime?: boolean;
+        nameHeading?: string;
+    } = $props();
     let wrapper: HTMLDivElement;
     const dateLabel = new Intl.DateTimeFormat(m.getLocale(), { dateStyle: 'short' });
     const dateTimeLabel = new Intl.DateTimeFormat(m.getLocale(), { dateStyle: 'short', timeStyle: 'short' });
@@ -50,7 +57,7 @@
             <caption>{caption}</caption>
             <thead>
                 <tr>
-                    <th scope="col">{m.batchTestDomain()}</th>
+                    <th scope="col">{nameHeading}</th>
                     <th scope="col">{m.myTestsTestType()}</th>
                     <th scope="col">{m.myTestsTestId()}</th>
                     <th scope="col">{m.myTestsDate()}</th>

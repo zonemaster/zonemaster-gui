@@ -15,6 +15,7 @@
     "myTestsTableCaption": "Tester",
     "myTestsLink": "Vis",
     "myTestsTestType": "Testtype",
+    "myTestsDomainOrBatchName": "Domene / Batchnavn",
     "myTestsTestId": "ID",
     "myTestsDate": "Dato",
     "myTestsSingle": "Enkel",

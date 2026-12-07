@@ -15,6 +15,7 @@
     "myTestsTableCaption": "Tests",
     "myTestsLink": "Voir",
     "myTestsTestType": "Type de test",
+    "myTestsDomainOrBatchName": "Domaine / Nom du lot",
     "myTestsTestId": "ID",
     "myTestsDate": "Date",
     "myTestsSingle": "Unique",

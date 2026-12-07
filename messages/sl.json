@@ -15,6 +15,7 @@
     "myTestsTableCaption": "Preizkusi",
     "myTestsLink": "Prikaži",
     "myTestsTestType": "Vrsta preizkusa",
+    "myTestsDomainOrBatchName": "Domena / Ime paketa",
     "myTestsTestId": "ID",
     "myTestsDate": "Datum",
     "myTestsSingle": "Posamezni",
