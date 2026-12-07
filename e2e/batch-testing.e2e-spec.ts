@@ -86,6 +86,9 @@ test('shows progress for an anonymous batch until its tests are finished', async
     const toggle = page.getByRole('switch', { name: 'Batch testing' });
     const menuItem = page.locator('[data-my-tests-menu-item]');
     await expect(menuItem).toBeHidden();
+    await page.getByRole('button', { name: 'Show options' }).click();
+    const nameserverAddress = page.getByLabel('Address (optional)', { exact: true }).first();
+    await nameserverAddress.fill('192.0.2.1');
     await toggle.check();
     const name = page.getByPlaceholder('Choose a batch test name');
     await name.fill('Example batch');
@@ -153,6 +156,9 @@ test('shows progress for an anonymous batch until its tests are finished', async
     await page.clock.fastForward(60_000);
     expect(polls).toBe(3);
     expect(parameterLookups.sort()).toEqual([runningId, waitingId].sort());
+
+    await toggle.uncheck();
+    await expect(nameserverAddress).toHaveValue('192.0.2.1');
 
     await page.goto('/en/my-tests/');
     await expect(menuItem).toBeVisible();

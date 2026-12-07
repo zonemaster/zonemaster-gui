@@ -277,9 +277,14 @@
             {/if}
         </Button>
     </Stack>
-    <div id="advanced-options" hidden={batchMode || !advanced}>
+    <fieldset
+        id="advanced-options"
+        class="zm-domain-test__options"
+        hidden={batchMode || !advanced}
+        disabled={batchMode}
+    >
         <Advanced />
-    </div>
+    </fieldset>
 </form>
 {#if batchTesting}
     <div>

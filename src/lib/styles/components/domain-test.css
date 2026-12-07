@@ -79,11 +79,6 @@
         flex-basis: 100%;
     }
 
-    > .zm-switch {
-        flex-basis: auto;
-        order: 2;
-    }
-
     > .zm-button {
         margin-left: auto;
         order: 3;
@@ -141,6 +136,13 @@ textarea.zm-domain-test__batch-input {
 
 .zm-domain-test__batch-name {
     margin-bottom: var(--spacing-s);
+}
+
+.zm-domain-test__options {
+    border: 0;
+    margin: 0;
+    min-inline-size: 0;
+    padding: 0;
 }
 
 .zm-domain-test__general {
