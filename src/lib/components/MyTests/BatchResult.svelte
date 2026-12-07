@@ -30,6 +30,7 @@
             <TestHistoryTable
                 caption={m.batchTestTests()}
                 animateRows
+                showTime
                 rows={tests.map((test) => ({
                     id: test.id,
                     name: test.domain,

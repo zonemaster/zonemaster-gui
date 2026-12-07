@@ -30,6 +30,7 @@
     import { getLocale } from '@/messages';
     import { groupResult } from '@/lib/groupResult.ts';
     import { decodeDomain } from '@/lib/decodeDomain.ts';
+    import { formatTestTimestamp } from '@/lib/formatTestTimestamp.ts';
     import type { ResultFilter } from '@/types.ts';
 
     type Props = {
@@ -177,12 +178,9 @@
     <Stack middle wrap spaceBetween>
         <div>
             {m.createdOn()}
-            <time datetime={data.created_at}
-                >{new Intl.DateTimeFormat('en-US', {
-                    dateStyle: 'medium',
-                    timeStyle: 'medium',
-                }).format(new Date(data.created_at))}</time
-            >
+            <time datetime={data.created_at}>
+                {formatTestTimestamp(new Date(data.created_at))}
+            </time>
         </div>
         <Stack middle wrap gap="xs" class="zm-popover-row">
             {#if tldUrl}

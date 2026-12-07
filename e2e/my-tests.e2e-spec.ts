@@ -97,6 +97,15 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await expect(page.locator('.zm-batch-tests__back').getByRole('link', { name: 'My tests' })).toHaveAttribute('href', '/en/my-tests/');
     const batchTest = page.getByRole('row').filter({ hasText: 'example.net' });
     await expect(batchTest.getByRole('img', { name: 'Test in progress' })).toHaveCSS('animation-name', 'batch-test-spin');
+    const timestamp = batchTest.locator('time');
+    await expect(timestamp).toBeVisible();
+    const expectedTimestamp = await timestamp.evaluate((time: HTMLTimeElement) =>
+        new Intl.DateTimeFormat('en-US', {
+            dateStyle: 'medium',
+            timeStyle: 'medium',
+        }).format(new Date(time.dateTime)),
+    );
+    await expect(timestamp).toHaveText(expectedTimestamp);
 
     batchStatusUnavailable = true;
     await page.goto('/en/my-tests/');
