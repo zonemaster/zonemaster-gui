@@ -33,7 +33,7 @@
     let batchInput = $state<HTMLTextAreaElement>();
     let batchError = $state('');
     let batchId = $state<string>();
-    let creatingBatch = false;
+    let batchInProgress = $state(false);
 
     const batchDomainCount = $derived(
         batchDomains.split(/\r?\n/).filter((line) => line.trim()).length,
@@ -73,8 +73,6 @@
     }
 
     async function startBatch() {
-        if (creatingBatch) return;
-
         const domains = batchDomains
             .split(/\r?\n/)
             .map((line) => line.trim())
@@ -89,7 +87,7 @@
         }
 
         batchError = '';
-        creatingBatch = true;
+        batchInProgress = true;
         const name = batchName.trim();
 
         try {
@@ -110,8 +108,7 @@
                 (error instanceof ClientError
                     ? error.message
                     : m.batchTestCreateFailed());
-        } finally {
-            creatingBatch = false;
+            batchInProgress = false;
         }
     }
 
@@ -119,7 +116,7 @@
         event: SubmitEvent & { currentTarget: HTMLFormElement },
     ) {
         event.preventDefault();
-        if (isTesting || !event.currentTarget.reportValidity()) return;
+        if (isTesting || batchInProgress || !event.currentTarget.reportValidity()) return;
 
         if (batchMode) {
             void startBatch();
@@ -164,6 +161,7 @@
                     label={m.batchTesting()}
                     controls="domain-test-input"
                     bind:checked={batchMode}
+                    disabled={batchInProgress}
                     onChange={rememberBatchMode}
                 />
             </div>
@@ -215,7 +213,7 @@
                                     type="text"
                                     bind:value={batchName}
                                     placeholder={m.batchTestName()}
-                                    disabled={!batchMode}
+                                    disabled={!batchMode || batchInProgress}
                                 />
                             </div>
                         </Grid>
@@ -227,7 +225,7 @@
                         <textarea
                             bind:this={batchInput}
                             required
-                            disabled={!batchMode}
+                            disabled={!batchMode || batchInProgress}
                             name="domain"
                             id="batchDomainInput"
                             class="zm-input zm-domain-test__batch-input"
@@ -272,7 +270,7 @@
                 {advanced ? m.hideOptions() : m.showOptions()}
             </Switch>
         {/if}
-        <Button type="submit" disabled={isTesting} variant="primary">
+        <Button type="submit" disabled={isTesting || batchInProgress} variant="primary">
             {isTesting ? m.runningTest() : m.startTestBtn()}
             {#if isTesting}
                 {currentContext.progress}%
@@ -293,7 +291,7 @@
             {batchError}
         </div>
         {#if batchId}
-            <BatchProgress {batchId} />
+            <BatchProgress {batchId} onComplete={() => (batchInProgress = false)} />
         {/if}
     </div>
 {/if}

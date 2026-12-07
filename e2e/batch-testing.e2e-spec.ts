@@ -98,13 +98,17 @@ test('shows progress for an anonymous batch until its tests are finished', async
     await submit.click();
     await expect(feedback).toHaveText('Batch creation failed');
     await expect(submit).toBeEnabled();
+    await expect(toggle).toBeEnabled();
+    await expect(name).toBeEditable();
+    await expect(domains).toBeEditable();
 
     await submit.click();
     await creationStarted.promise;
     try {
-        await expect(toggle).toBeEnabled();
-        await expect(submit).toBeEnabled();
-        await submit.click();
+        await expect(toggle).toBeDisabled();
+        await expect(submit).toBeDisabled();
+        await expect(name).toBeDisabled();
+        await expect(domains).toBeDisabled();
     } finally {
         finishCreation.resolve();
     }
@@ -116,11 +120,12 @@ test('shows progress for an anonymous batch until its tests are finished', async
     await expect(waitingRow.getByRole('img', { name: 'Test in progress' })).toBeVisible();
     await expect(feedback).toBeEmpty();
     expect(attempts).toBe(2);
-    await expect(name).toBeEditable();
+    await expect(name).toBeDisabled();
     await expect(name).toHaveValue('Example batch');
-    await expect(domains).toBeEditable();
+    await expect(domains).toBeDisabled();
     await expect(domains).toHaveValue(domainInput);
-    await expect(submit).toBeEnabled();
+    await expect(submit).toBeDisabled();
+    await expect(toggle).toBeDisabled();
     await expect(runningRow.getByRole('img', { name: 'Test in progress' })).toBeVisible();
     await expect(table.locator('tbody tr td:first-child')).toHaveText(['example.com', 'example.net']);
     const announcement = page.locator('[aria-live="polite"][aria-atomic="true"]');
@@ -132,6 +137,7 @@ test('shows progress for an anonymous batch until its tests are finished', async
     await expect(waitingRow.getByRole('img', { name: 'Test finished' })).toBeVisible();
     await expect(table.locator('tbody tr td:first-child')).toHaveText(['example.net', 'example.com']);
     await expect(announcement).toHaveText('Test finished: example.net');
+    await expect(submit).toBeDisabled();
     await expect(runningRow.getByRole('img', { name: 'Test in progress' })).toBeVisible();
     await expect(waitingRow.getByRole('link', { name: 'Go to test result' })).toHaveAttribute('href', `/en/result/${waitingId}/`);
 
@@ -139,6 +145,10 @@ test('shows progress for an anonymous batch until its tests are finished', async
     await expect(runningRow.getByRole('link', { name: 'Go to test result' })).toHaveAttribute('href', `/en/result/${runningId}/`);
     await expect(table.locator('tbody tr td:first-child')).toHaveText(['example.com', 'example.net']);
     await expect(announcement).toHaveText('Test finished: example.com');
+    await expect(toggle).toBeEnabled();
+    await expect(submit).toBeEnabled();
+    await expect(name).toBeEditable();
+    await expect(domains).toBeEditable();
 
     await page.clock.fastForward(60_000);
     expect(polls).toBe(3);

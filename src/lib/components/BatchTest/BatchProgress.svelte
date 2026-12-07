@@ -6,7 +6,11 @@
     import * as m from '@/messages';
     import BatchTest, { type BatchTestEntry } from './BatchTest.svelte';
 
-    const { batchId, children }: { batchId: string; children?: Snippet<[BatchTestEntry[]]> } = $props();
+    const {
+        batchId,
+        children,
+        onComplete,
+    }: { batchId: string; children?: Snippet<[BatchTestEntry[]]>; onComplete?: () => void } = $props();
     let tests = $state<BatchTestEntry[] | null>(null);
     let loadFailed = $state(false);
     let announcement = $state('');
@@ -72,6 +76,7 @@
                 loadFailed = false;
                 if (isBatchFinished(status)) {
                     void finishStoredTest(currentId).catch((error) => console.warn('Unable to update test history.', error));
+                    onComplete?.();
                     return;
                 }
             } catch {
