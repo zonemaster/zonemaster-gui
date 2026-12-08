@@ -2,6 +2,7 @@
     import { onMount } from 'svelte';
     import { flip } from 'svelte/animate';
     import { batchRowAnimationDuration } from '@/lib/batchRowAnimation.ts';
+    import { createDateFormatter } from '@/lib/formatDate.ts';
     import * as m from '@/messages';
     import { observeTableScroll } from '@/lib/observeTableScroll.ts';
 
@@ -34,10 +35,7 @@
         deleting?: Set<string>;
     } = $props();
     let wrapper: HTMLDivElement;
-    const dateTimeLabel = new Intl.DateTimeFormat('en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
+    const formatDate = createDateFormatter();
 
     const statuses = {
         ongoing: { icon: 'arrow-repeat', label: m.batchTestOngoing },
@@ -90,7 +88,7 @@
                             {#if row.createdAt !== undefined}
                                 {@const date = new Date(row.createdAt)}
                                 <time datetime={date.toISOString()}>
-                                    {dateTimeLabel.format(date)}
+                                    {formatDate(date)}
                                 </time>
                             {:else}
                                 —

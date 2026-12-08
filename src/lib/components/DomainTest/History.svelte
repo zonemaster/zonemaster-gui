@@ -9,13 +9,21 @@
         type TestHistoryItem,
     } from '@/lib/client.js';
     import { navigate } from '@/lib/router.svelte';
-    import { formatDate } from '@/lib/formatDate.ts';
+    import { createDateFormatter } from '@/lib/formatDate.ts';
 
     type Props = {
         data: ResultData;
     };
 
     const { data }: Props = $props();
+    const formatDate = createDateFormatter({
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'shortOffset',
+    });
     let history: TestHistoryItem[] = $state([]);
     let filteredHistory: TestHistoryItem[] = $state([]);
     let page: number = $state(1);

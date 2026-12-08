@@ -90,14 +90,14 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     const history = page.getByRole('table');
     await expect(history.getByRole('columnheader').first()).toHaveText('Domain / Batch name');
     await expect(history.getByRole('columnheader', { name: 'Test type' })).toBeVisible();
-    const batch = history.locator('tbody tr').first();
-    await expect(batch).toContainText('Saved batch');
+    await expect(history.locator('tbody tr').first()).toContainText('Saved batch');
+    const batch = history.getByRole('row').filter({ hasText: 'Saved batch' });
     await expect(batch.getByRole('img', { name: 'Test in progress' })).toBeVisible();
     await expect(history.locator('tbody tr')).toHaveCount(2);
     const historyTimestamp = batch.locator('time');
     await expect(historyTimestamp).toBeVisible();
     const expectedTimestamp = await historyTimestamp.evaluate((time: HTMLTimeElement) =>
-        new Intl.DateTimeFormat('en-US', {
+        new Intl.DateTimeFormat('en-GB', {
             dateStyle: 'medium',
             timeStyle: 'short',
         }).format(new Date(time.dateTime)),
@@ -131,6 +131,17 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await expect(batchTest.getByRole('link', { name: 'Go to test result' }))
         .toHaveAttribute('href', `/en/result/${batchTestId}/`);
 
+    await page.goto('/sv/my-tests/');
+    const localizedTimestamp = batch.locator('time');
+    await expect(localizedTimestamp).toBeVisible();
+    const expectedSwedishTimestamp = await localizedTimestamp.evaluate((time: HTMLTimeElement) =>
+        new Intl.DateTimeFormat('sv', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+        }).format(new Date(time.dateTime)),
+    );
+    await expect(localizedTimestamp).toHaveText(expectedSwedishTimestamp);
+
     await page.goto('/en/my-tests/');
     await batch.getByRole('button', { name: 'Delete test Saved batch' }).click();
     const deleteDialog = page.getByRole('dialog', { name: 'Delete test' });
@@ -141,7 +152,7 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(batch).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole('row').filter({ hasText: 'Saved batch' })).toHaveCount(0);
+    await expect(batch).toHaveCount(0);
     await single.getByRole('button', { name: 'Delete test example.org' }).click();
     await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByText('You haven’t started any tests in this browser yet.')).toBeVisible();
