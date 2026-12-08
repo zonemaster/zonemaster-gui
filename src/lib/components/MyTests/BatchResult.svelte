@@ -107,7 +107,7 @@
 <section class="rhythm zm-faq-section">
     <div class="zm-u-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
     {#if loadError}
-        <p role="status">{loadError}</p>
+        <p role="status" class="zm-u-align-center u-m-x-auto">{loadError}</p>
     {/if}
     {#if tests}
         <TestHistoryTable
