@@ -8,7 +8,6 @@
     import Grid from '@/lib/components/Grid/Grid.svelte';
     import Stack from '@/lib/components/Stack/Stack.svelte';
     import Result from '@/lib/components/DomainTest/Result.svelte';
-    import BatchProgress from '@/lib/components/BatchTest/BatchProgress.svelte';
     import RadioButtonSlider from '@/lib/components/RadioButtonSlider/RadioButtonSlider.svelte';
     import { machine, transition } from '@/lib/machine.svelte.ts';
     import Route from '@/lib/components/Route/Route.svelte';
@@ -32,8 +31,7 @@
     let batchDomains = $state('');
     let batchInput = $state<HTMLTextAreaElement>();
     let batchError = $state('');
-    let batchId = $state<string>();
-    let batchInProgress = $state(false);
+    let creatingBatch = $state(false);
 
     const batchDomainCount = $derived(
         batchDomains.split(/\r?\n/).filter((line) => line.trim()).length,
@@ -87,36 +85,38 @@
         }
 
         batchError = '';
-        batchInProgress = true;
+        creatingBatch = true;
         const name = batchName.trim();
+        let id: string;
 
         try {
-            const id = await createBatch(domains);
-            await saveTest({
-                id,
-                type: 'batch',
-                name,
-                createdAt: Date.now(),
-                finished: false,
-            }).catch((error) =>
-                console.warn('Unable to save test history.', error),
-            );
-            batchId = id;
+            id = await createBatch(domains);
         } catch (error) {
             batchError =
                 getValidationErrorByPath(error, '/domains') ||
                 (error instanceof ClientError
                     ? error.message
                     : m.batchTestCreateFailed());
-            batchInProgress = false;
+            creatingBatch = false;
+            return;
         }
+
+        await saveTest({
+            id,
+            type: 'batch',
+            name,
+            createdAt: Date.now(),
+            finished: false,
+        }).catch((error) => console.warn('Unable to save test history.', error));
+
+        document.location.href = `${import.meta.env.BASE_URL}${m.getLocale()}/result/${id}/`;
     }
 
     function startTest(
         event: SubmitEvent & { currentTarget: HTMLFormElement },
     ) {
         event.preventDefault();
-        if (isTesting || batchInProgress || !event.currentTarget.reportValidity()) return;
+        if (isTesting || creatingBatch || !event.currentTarget.reportValidity()) return;
 
         if (batchMode) {
             void startBatch();
@@ -149,6 +149,10 @@
     });
 </script>
 
+<svelte:window onpageshow={(event) => {
+    if (event.persisted) creatingBatch = false;
+}} />
+
 {#if batchTesting}
     <div class="zm-test-input-heading">
         <h2 id="testInputHeading">
@@ -161,7 +165,7 @@
                     label={m.batchTesting()}
                     controls="domain-test-input"
                     bind:checked={batchMode}
-                    disabled={batchInProgress}
+                    disabled={creatingBatch}
                     onChange={rememberBatchMode}
                 />
             </div>
@@ -213,7 +217,7 @@
                                     type="text"
                                     bind:value={batchName}
                                     placeholder={m.batchTestName()}
-                                    disabled={!batchMode || batchInProgress}
+                                    disabled={!batchMode || creatingBatch}
                                 />
                             </div>
                         </Grid>
@@ -225,7 +229,7 @@
                         <textarea
                             bind:this={batchInput}
                             required
-                            disabled={!batchMode || batchInProgress}
+                            disabled={!batchMode || creatingBatch}
                             name="domain"
                             id="batchDomainInput"
                             class="zm-input zm-domain-test__batch-input"
@@ -270,7 +274,7 @@
                 {advanced ? m.hideOptions() : m.showOptions()}
             </Switch>
         {/if}
-        <Button type="submit" disabled={isTesting || batchInProgress} variant="primary">
+        <Button type="submit" disabled={isTesting || creatingBatch} variant="primary">
             {isTesting ? m.runningTest() : m.startTestBtn()}
             {#if isTesting}
                 {currentContext.progress}%
@@ -287,17 +291,12 @@
     </fieldset>
 </form>
 {#if batchTesting}
-    <div>
-        <div
-            id="batch-create-feedback"
-            role="status"
-            class:zm-input-error={batchError}
-        >
-            {batchError}
-        </div>
-        {#if batchId}
-            <BatchProgress {batchId} onComplete={() => (batchInProgress = false)} />
-        {/if}
+    <div
+        id="batch-create-feedback"
+        role="status"
+        class:zm-input-error={batchError}
+    >
+        {batchError}
     </div>
 {/if}
 <Route path="/result/:id">

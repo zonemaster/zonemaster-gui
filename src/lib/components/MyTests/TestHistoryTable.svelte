@@ -3,14 +3,13 @@
     import { flip } from 'svelte/animate';
     import { batchRowAnimationDuration } from '@/lib/batchRowAnimation.ts';
     import * as m from '@/messages';
-    import type { BatchTestEntry } from '@/lib/components/BatchTest/BatchTest.svelte';
     import { observeTableScroll } from '@/lib/observeTableScroll.ts';
 
     export type TestHistoryRow = {
         id: string;
         name: string;
         type: 'single' | 'batch';
-        status: BatchTestEntry['status'] | 'unavailable';
+        status: 'ongoing' | 'finished' | 'failed' | 'unavailable';
         createdAt?: number;
         resultUrl?: string;
     };
@@ -19,11 +18,15 @@
         caption,
         rows,
         animateRows = false,
+        showStatusLegend = false,
+        showTestType = true,
         nameHeading = m.batchTestDomain(),
     }: {
         caption: string;
         rows: TestHistoryRow[];
         animateRows?: boolean;
+        showStatusLegend?: boolean;
+        showTestType?: boolean;
         nameHeading?: string;
     } = $props();
     let wrapper: HTMLDivElement;
@@ -38,6 +41,7 @@
         failed: { icon: 'x-circle-fill', label: m.batchTestFailed },
         unavailable: { icon: 'question-circle', label: m.myTestsStatusUnavailable },
     };
+    const legendStatuses = ['finished', 'failed', 'ongoing'] as const;
 
     onMount(() => observeTableScroll(wrapper));
 </script>
@@ -57,9 +61,11 @@
             <thead>
                 <tr>
                     <th scope="col">{nameHeading}</th>
-                    <th scope="col">{m.myTestsTestType()}</th>
-                    <th scope="col">{m.myTestsTestId()}</th>
-                    <th scope="col">{m.myTestsDate()}</th>
+                    {#if showTestType}
+                        <th class="zm-my-tests__metadata" scope="col">{m.myTestsTestType()}</th>
+                    {/if}
+                    <th class="zm-my-tests__metadata" scope="col">{m.myTestsTestId()}</th>
+                    <th class="zm-my-tests__metadata" scope="col">{m.myTestsDate()}</th>
                     <th scope="col">{m.batchTestStatus()}</th>
                     <th class="zm-batch-test__view-cell" scope="col">{m.myTestsLink()}</th>
                 </tr>
@@ -71,9 +77,11 @@
                     {@const resultLabel = row.type === 'batch' ? m.myTestsShowBatchTests() : m.batchTestGoToResult()}
                     <tr class={`zm-batch-test__row zm-batch-test__row--${row.status}`} animate:flip={{ duration: animateRows ? batchRowAnimationDuration : 0 }}>
                         <td data-row-header="true" title={row.name}>{row.name || '—'}</td>
-                        <td>{row.type === 'batch' ? m.myTestsBatch() : m.myTestsSingle()}</td>
-                        <td>{row.id}</td>
-                        <td>
+                        {#if showTestType}
+                            <td class="zm-my-tests__metadata">{row.type === 'batch' ? m.myTestsBatch() : m.myTestsSingle()}</td>
+                        {/if}
+                        <td class="zm-my-tests__metadata">{row.id}</td>
+                        <td class="zm-my-tests__metadata">
                             {#if row.createdAt !== undefined}
                                 {@const date = new Date(row.createdAt)}
                                 <time datetime={date.toISOString()}>
@@ -107,6 +115,26 @@
                     </tr>
                 {/each}
             </tbody>
+            {#if showStatusLegend}
+                <tfoot>
+                    <tr>
+                        <td colspan={showTestType ? 6 : 5}>
+                            <h3 class="zm-batch-test__legend-heading">{m.batchTestIconLegendHeading()}</h3>
+                            <div class="zm-batch-test__legend">
+                                {#each legendStatuses as status (status)}
+                                    <span>
+                                        <i
+                                            class={`bi bi-${statuses[status].icon} zm-batch-test__icon zm-batch-test__icon--${status}`}
+                                            aria-hidden="true"
+                                        ></i>
+                                        <em>{statuses[status].label()}</em>
+                                    </span>
+                                {/each}
+                            </div>
+                        </td>
+                    </tr>
+                </tfoot>
+            {/if}
         </table>
     </div>
 </div>

@@ -83,11 +83,13 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await page.getByRole('textbox', { name: 'Choose a batch test name' }).fill('Saved batch');
     await page.getByRole('textbox', { name: 'Domain names', exact: true }).fill('example.net');
     await page.getByRole('button', { name: 'Run test' }).click();
-    await expect(page.getByRole('table', { name: 'Batch test progress' })).toContainText('example.net');
+    await expect(page).toHaveURL(`/en/result/${batchId}/`);
+    await expect(page.getByRole('table', { name: 'Tests in this batch' })).toContainText('example.net');
 
     await page.goto('/en/my-tests/');
     const history = page.getByRole('table');
     await expect(history.getByRole('columnheader').first()).toHaveText('Domain / Batch name');
+    await expect(history.getByRole('columnheader', { name: 'Test type' })).toBeVisible();
     const batch = history.locator('tbody tr').first();
     await expect(batch).toContainText('Saved batch');
     await expect(batch.getByRole('img', { name: 'Test in progress' })).toBeVisible();
@@ -105,7 +107,7 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await history.getByRole('link', { name: 'Show tests in batch' }).click();
     await expect(page).toHaveURL(`/en/result/${batchId}/`);
     await expect(page.getByRole('heading', { name: 'Batch test result' })).toBeVisible();
-    await expect(page.getByRole('columnheader').first()).toHaveText('Domain');
+    await expect(page.getByRole('columnheader')).toHaveText(['Domain', 'ID', 'Date', 'Status', 'View']);
     await expect(page.locator('.zm-batch-tests__back').getByRole('link', { name: 'My tests' })).toHaveAttribute('href', '/en/my-tests/');
     const batchTest = page.getByRole('row').filter({ hasText: 'example.net' });
     await expect(batchTest.getByRole('img', { name: 'Test in progress' })).toHaveCSS('animation-name', 'batch-test-spin');

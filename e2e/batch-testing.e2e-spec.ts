@@ -27,7 +27,7 @@ test('uses the batch limit when the RPC result is a string', async ({ page }) =>
     await expect(domains).toBeEditable();
 });
 
-test('shows progress for an anonymous batch until its tests are finished', async ({ page }) => {
+test('redirects an anonymous batch to its result page and tracks it to completion', async ({ page }) => {
     const batchId = 'B-c45a3f8256c4a155';
     const waitingId = 'be9cbb44fff0b2a8';
     const runningId = '692f8ffc32d647ca';
@@ -36,6 +36,7 @@ test('shows progress for an anonymous batch until its tests are finished', async
     const parameterLookups: string[] = [];
     const creationStarted = Promise.withResolvers<void>();
     const finishCreation = Promise.withResolvers<void>();
+    const showFirstStatus = Promise.withResolvers<void>();
 
     await page.clock.install();
     await page.route('**/api', async (route) => {
@@ -61,12 +62,17 @@ test('shows progress for an anonymous batch until its tests are finished', async
                     list_finished_tests: true,
                 });
                 polls++;
+                if (polls === 1) await showFirstStatus.promise;
+                if (polls === 2) {
+                    await route.fulfill({ status: 503 });
+                    break;
+                }
                 await route.fulfill({ json: {
                     ...response,
                     result: polls === 1
                         ? { waiting_count: 1, running_count: 1, finished_count: 0, waiting_tests: [waitingId], running_tests: [runningId] }
-                        : polls === 2
-                            ? { waiting_count: 0, running_count: 1, finished_count: 1, running_tests: [runningId], finished_tests: [waitingId] }
+                        : polls === 3
+                            ? { waiting_count: 0, running_count: 1, finished_count: 1, running_tests: [runningId, waitingId], finished_tests: [waitingId] }
                             : { waiting_count: 0, running_count: 0, finished_count: 2, finished_tests: [runningId, waitingId] },
                 } });
                 break;
@@ -104,6 +110,8 @@ test('shows progress for an anonymous batch until its tests are finished', async
     await expect(toggle).toBeEnabled();
     await expect(name).toBeEditable();
     await expect(domains).toBeEditable();
+    await expect(name).toHaveValue('Example batch');
+    await expect(domains).toHaveValue(domainInput);
 
     await submit.click();
     await creationStarted.promise;
@@ -112,35 +120,45 @@ test('shows progress for an anonymous batch until its tests are finished', async
         await expect(submit).toBeDisabled();
         await expect(name).toBeDisabled();
         await expect(domains).toBeDisabled();
+        await expect(page).toHaveURL('/en/');
     } finally {
         finishCreation.resolve();
     }
 
-    const table = page.getByRole('table', { name: 'Batch test progress' });
+    try {
+        await expect(page).toHaveURL(`/en/result/${batchId}/`);
+        await expect(page.getByRole('heading', { name: 'Batch test result' })).toBeVisible();
+        await expect(page.getByRole('table', { name: 'Tests in this batch' })).toBeHidden();
+    } finally {
+        showFirstStatus.resolve();
+    }
+
+    const table = page.getByRole('table', { name: 'Tests in this batch' });
     await expect(menuItem).toBeVisible();
+    await expect(page).toHaveTitle(/Example batch/);
     const waitingRow = table.getByRole('row').filter({ hasText: 'example.net' });
     const runningRow = table.getByRole('row').filter({ hasText: 'example.com' });
     await expect(waitingRow.getByRole('img', { name: 'Test in progress' })).toBeVisible();
-    await expect(feedback).toBeEmpty();
     expect(attempts).toBe(2);
-    await expect(name).toBeDisabled();
-    await expect(name).toHaveValue('Example batch');
-    await expect(domains).toBeDisabled();
-    await expect(domains).toHaveValue(domainInput);
-    await expect(submit).toBeDisabled();
-    await expect(toggle).toBeDisabled();
+    await expect(page.getByText(/^Batch test progress/)).toHaveCount(0);
+    await expect(table.getByRole('heading', { name: 'What do the icons mean?' })).toBeVisible();
+    await expect(table.locator('tfoot em')).toHaveText(['Test finished', 'Test failed', 'Test in progress']);
     await expect(runningRow.getByRole('img', { name: 'Test in progress' })).toBeVisible();
     await expect(table.locator('tbody tr td:first-child')).toHaveText(['example.com', 'example.net']);
     const announcement = page.locator('[aria-live="polite"][aria-atomic="true"]');
     await expect(announcement).toBeEmpty();
     await expect(table.getByRole('link')).toHaveCount(0);
-    await expect(table.locator('tfoot em')).toHaveText(['Test finished', 'Test failed', 'Test in progress']);
+
+    await page.clock.fastForward(60_000);
+    const retry = page.getByText('Unable to load batch progress. Retrying…');
+    await expect(retry).toBeVisible();
+    await expect(waitingRow.getByRole('img', { name: 'Test in progress' })).toBeVisible();
 
     await page.clock.fastForward(60_000);
     await expect(waitingRow.getByRole('img', { name: 'Test finished' })).toBeVisible();
+    await expect(retry).toBeHidden();
     await expect(table.locator('tbody tr td:first-child')).toHaveText(['example.net', 'example.com']);
     await expect(announcement).toHaveText('Test finished: example.net');
-    await expect(submit).toBeDisabled();
     await expect(runningRow.getByRole('img', { name: 'Test in progress' })).toBeVisible();
     await expect(waitingRow.getByRole('link', { name: 'Go to test result' })).toHaveAttribute('href', `/en/result/${waitingId}/`);
 
@@ -148,21 +166,15 @@ test('shows progress for an anonymous batch until its tests are finished', async
     await expect(runningRow.getByRole('link', { name: 'Go to test result' })).toHaveAttribute('href', `/en/result/${runningId}/`);
     await expect(table.locator('tbody tr td:first-child')).toHaveText(['example.com', 'example.net']);
     await expect(announcement).toHaveText('Test finished: example.com');
-    await expect(toggle).toBeEnabled();
-    await expect(submit).toBeEnabled();
-    await expect(name).toBeEditable();
-    await expect(domains).toBeEditable();
 
     await page.clock.fastForward(60_000);
-    expect(polls).toBe(3);
+    expect(polls).toBe(4);
     expect(parameterLookups.sort()).toEqual([runningId, waitingId].sort());
 
-    await toggle.uncheck();
-    await expect(nameserverAddress).toHaveValue('192.0.2.1');
-
-    await page.goto('/en/my-tests/');
-    await expect(menuItem).toBeVisible();
+    await page.locator('.zm-batch-tests__back').getByRole('link', { name: 'My tests' }).click();
+    await expect(page).toHaveURL('/en/my-tests/');
     const savedBatch = page.getByRole('row').filter({ hasText: 'Example batch' });
     await expect(savedBatch).toBeVisible();
+    await expect(savedBatch.getByRole('img', { name: 'Test finished' })).toBeVisible();
     await expect(savedBatch.getByRole('link', { name: 'Show tests in batch' })).toHaveAttribute('href', `/en/result/${batchId}/`);
 });
