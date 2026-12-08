@@ -5,7 +5,6 @@
     import * as m from '@/messages';
     import type { BatchTestEntry } from '@/lib/components/BatchTest/BatchTest.svelte';
     import { observeTableScroll } from '@/lib/observeTableScroll.ts';
-    import { formatTestTimestamp } from '@/lib/formatTestTimestamp.ts';
 
     export type TestHistoryRow = {
         id: string;
@@ -20,18 +19,18 @@
         caption,
         rows,
         animateRows = false,
-        showTime = false,
         nameHeading = m.batchTestDomain(),
     }: {
         caption: string;
         rows: TestHistoryRow[];
         animateRows?: boolean;
-        showTime?: boolean;
         nameHeading?: string;
     } = $props();
     let wrapper: HTMLDivElement;
-    const dateLabel = new Intl.DateTimeFormat(m.getLocale(), { dateStyle: 'short' });
-    const dateTimeLabel = new Intl.DateTimeFormat(m.getLocale(), { dateStyle: 'short', timeStyle: 'short' });
+    const dateTimeLabel = new Intl.DateTimeFormat('en-US', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
 
     const statuses = {
         ongoing: { icon: 'arrow-repeat', label: m.batchTestOngoing },
@@ -77,9 +76,8 @@
                         <td>
                             {#if row.createdAt !== undefined}
                                 {@const date = new Date(row.createdAt)}
-                                {@const dateTime = showTime ? formatTestTimestamp(date) : dateTimeLabel.format(date)}
-                                <time datetime={date.toISOString()} title={dateTime} aria-label={dateTime}>
-                                    {showTime ? dateTime : dateLabel.format(date)}
+                                <time datetime={date.toISOString()}>
+                                    {dateTimeLabel.format(date)}
                                 </time>
                             {:else}
                                 —

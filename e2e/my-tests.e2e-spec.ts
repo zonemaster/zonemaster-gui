@@ -92,6 +92,16 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await expect(batch).toContainText('Saved batch');
     await expect(batch.getByRole('img', { name: 'Test in progress' })).toBeVisible();
     await expect(history.locator('tbody tr')).toHaveCount(2);
+    const historyTimestamp = batch.locator('time');
+    await expect(historyTimestamp).toBeVisible();
+    const expectedTimestamp = await historyTimestamp.evaluate((time: HTMLTimeElement) =>
+        new Intl.DateTimeFormat('en-US', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+        }).format(new Date(time.dateTime)),
+    );
+    await expect(historyTimestamp).toHaveText(expectedTimestamp);
+
     await history.getByRole('link', { name: 'Show tests in batch' }).click();
     await expect(page).toHaveURL(`/en/result/${batchId}/`);
     await expect(page.getByRole('heading', { name: 'Batch test result' })).toBeVisible();
@@ -99,15 +109,7 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await expect(page.locator('.zm-batch-tests__back').getByRole('link', { name: 'My tests' })).toHaveAttribute('href', '/en/my-tests/');
     const batchTest = page.getByRole('row').filter({ hasText: 'example.net' });
     await expect(batchTest.getByRole('img', { name: 'Test in progress' })).toHaveCSS('animation-name', 'batch-test-spin');
-    const timestamp = batchTest.locator('time');
-    await expect(timestamp).toBeVisible();
-    const expectedTimestamp = await timestamp.evaluate((time: HTMLTimeElement) =>
-        new Intl.DateTimeFormat('en-US', {
-            dateStyle: 'medium',
-            timeStyle: 'medium',
-        }).format(new Date(time.dateTime)),
-    );
-    await expect(timestamp).toHaveText(expectedTimestamp);
+    await expect(batchTest.locator('time')).toHaveText(expectedTimestamp);
 
     batchStatusUnavailable = true;
     await page.goto('/en/my-tests/');
