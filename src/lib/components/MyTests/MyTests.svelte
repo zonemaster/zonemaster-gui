@@ -2,13 +2,40 @@
     import { onMount } from 'svelte';
     import { SvelteSet } from 'svelte/reactivity';
     import config from '@/config';
+    import Button from '@/lib/components/Button/Button.svelte';
     import * as m from '@/messages';
     import { getBatchStatus, isBatchFinished, testProgress } from '@/lib/client.ts';
-    import { finishStoredTest, getStoredTests, type StoredTest } from '@/lib/testStorage.ts';
+    import { deleteStoredTest, finishStoredTest, getStoredTests, type StoredTest } from '@/lib/testStorage.ts';
     import TestHistoryTable, { type TestHistoryRow } from './TestHistoryTable.svelte';
 
     let tests = $state<StoredTest[] | null>(null);
     let loadFailed = $state(false);
+    let deleteFailed = $state(false);
+    const deleting = new SvelteSet<string>();
+    let deleteDialog: HTMLDialogElement;
+    let selectedTest = $state<StoredTest | undefined>();
+
+    function requestDelete(id: string) {
+        selectedTest = tests?.find((test) => test.id === id);
+        if (selectedTest && !deleting.has(id)) deleteDialog.showModal();
+    }
+
+    async function deleteTest() {
+        const id = selectedTest?.id;
+        if (!id || deleting.has(id)) return;
+        deleteDialog.close();
+        deleting.add(id);
+        deleteFailed = false;
+        try {
+            await deleteStoredTest(id);
+            tests = tests?.filter((test) => test.id !== id) ?? null;
+            unavailable.delete(id);
+        } catch {
+            deleteFailed = true;
+        } finally {
+            deleting.delete(id);
+        }
+    }
     const unavailable = new SvelteSet<string>();
 
     async function checkFinished(test: StoredTest) {
@@ -78,6 +105,10 @@
     }
 </script>
 
+{#if deleteFailed}
+    <p role="alert">{m.myTestsDeleteFailed()}</p>
+{/if}
+
 {#if loadFailed}
     <p role="status">{m.myTestsLoadFailed()}</p>
 {:else if !tests}
@@ -91,5 +122,23 @@
         caption={m.testHistory()}
         nameHeading={m.myTestsDomainOrBatchName()}
         rows={tests.map(toHistoryRow)}
+        onDelete={requestDelete}
+        {deleting}
     />
 {/if}
+
+<dialog class="zm-dialog" bind:this={deleteDialog} aria-labelledby="delete-test-title" aria-describedby="delete-test-message">
+    <header>
+        <h2 id="delete-test-title">{m.myTestsDeleteTitle()}</h2>
+    </header>
+    <div class="zm-my-tests__dialog-content">
+        {#if selectedTest}
+            {@const messageParts = m.myTestsDeleteConfirm({ name: "__TEST_NAME__" }).split("__TEST_NAME__")}
+            <p id="delete-test-message">{messageParts[0]}<strong>{toHistoryRow(selectedTest).name}</strong>{messageParts[1]}</p>
+        {/if}
+    </div>
+    <footer class="zm-my-tests__dialog-actions">
+        <Button variant="secondary" size="small" onClick={() => deleteDialog.close()}>{m.cancel()}</Button>
+        <Button variant="danger" size="small" onClick={deleteTest}>{m.myTestsDelete()}</Button>
+    </footer>
+</dialog>

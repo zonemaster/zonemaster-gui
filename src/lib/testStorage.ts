@@ -51,15 +51,24 @@ async function writeTestStorage(write: (store: IDBObjectStore) => void): Promise
     });
 }
 
-export async function saveTest(test: StoredTest) {
-    await writeTestStorage((store) => store.put(test));
+function notifyStorageChanged() {
     window.dispatchEvent(new Event('zm:test-storage-changed'));
     try {
         if (!('BroadcastChannel' in window)) return;
         const channel = new BroadcastChannel('zm:test-storage');
         channel.postMessage('changed');
         channel.close();
-    } catch { /* The test was saved even if cross-tab notification is unavailable. */ }
+    } catch { /* Storage was updated even if cross-tab notification is unavailable. */ }
+}
+
+export async function saveTest(test: StoredTest) {
+    await writeTestStorage((store) => store.put(test));
+    notifyStorageChanged();
+}
+
+export async function deleteStoredTest(id: string) {
+    await writeTestStorage((store) => store.delete(id));
+    notifyStorageChanged();
 }
 
 export async function hasStoredTests(): Promise<boolean> {

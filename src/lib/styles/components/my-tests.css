@@ -4,9 +4,38 @@
         width: 1%;
     }
 
-    > table > thead th:nth-last-child(2),
-    > table > tbody > tr td:nth-last-child(2) {
-        text-align: center;
+    .zm-my-tests__delete-heading {
+        white-space: nowrap;
+    }
+
+    .zm-my-tests__delete {
+        align-items: center;
+        aspect-ratio: 1;
+        background: transparent;
+        border: 0;
+        border-radius: 50%;
+        color: var(--color-palette-main-70);
+        cursor: pointer;
+        display: inline-flex;
+        font-size: 20px;
+        justify-content: center;
+        padding: 0;
+        width: 24px;
+    }
+
+    .zm-my-tests__delete > .bi {
+        align-items: center;
+        display: inline-flex;
+        font-size: 16px;
+        justify-content: center;
+        line-height: 1;
+        transform: translateY(1px);
+    }
+
+    .zm-my-tests__delete:hover,
+    .zm-my-tests__delete:focus-visible {
+        background-color: var(--color-text-highlight);
+        color: var(--color-palette-white);
     }
 
     .zm-batch-test__result-link--icon {
@@ -147,4 +176,12 @@
         }
 
     }
+}
+
+.zm-my-tests__dialog-content {
+    padding: var(--spacing-s) var(--spacing-m);
+}
+
+.zm-dialog footer.zm-my-tests__dialog-actions {
+    justify-content: flex-end;
 }

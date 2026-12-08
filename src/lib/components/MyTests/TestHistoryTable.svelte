@@ -21,6 +21,8 @@
         showStatusLegend = false,
         showTestType = true,
         nameHeading = m.batchTestDomain(),
+        onDelete,
+        deleting,
     }: {
         caption: string;
         rows: TestHistoryRow[];
@@ -28,6 +30,8 @@
         showStatusLegend?: boolean;
         showTestType?: boolean;
         nameHeading?: string;
+        onDelete?: (id: string) => void;
+        deleting?: Set<string>;
     } = $props();
     let wrapper: HTMLDivElement;
     const dateTimeLabel = new Intl.DateTimeFormat('en-US', {
@@ -68,6 +72,7 @@
                     <th class="zm-my-tests__metadata" scope="col">{m.myTestsDate()}</th>
                     <th scope="col">{m.batchTestStatus()}</th>
                     <th class="zm-batch-test__view-cell" scope="col">{m.myTestsLink()}</th>
+                    {#if onDelete}<th class="zm-batch-test__view-cell zm-my-tests__delete-heading" scope="col">{m.myTestsDelete()}</th>{/if}
                 </tr>
             </thead>
             <tbody>
@@ -112,6 +117,13 @@
                                 </a>
                             {/if}
                         </td>
+                        {#if onDelete}
+                            <td class="zm-batch-test__view-cell">
+                                <button class="zm-my-tests__delete" type="button" aria-label={m.myTestsDeleteNamed({ name: row.name || row.id })} title={m.myTestsDelete()} disabled={deleting?.has(row.id)} onclick={() => onDelete(row.id)}>
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </td>
+                        {/if}
                     </tr>
                 {/each}
             </tbody>

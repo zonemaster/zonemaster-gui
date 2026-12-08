@@ -130,4 +130,20 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await batch.getByRole('link', { name: 'Show tests in batch' }).click();
     await expect(batchTest.getByRole('link', { name: 'Go to test result' }))
         .toHaveAttribute('href', `/en/result/${batchTestId}/`);
+
+    await page.goto('/en/my-tests/');
+    await batch.getByRole('button', { name: 'Delete test Saved batch' }).click();
+    const deleteDialog = page.getByRole('dialog', { name: 'Delete test' });
+    await expect(deleteDialog).toContainText('Delete test Saved batch from your saved tests?');
+    await deleteDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(batch).toBeVisible();
+    await batch.getByRole('button', { name: 'Delete test Saved batch' }).click();
+    await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(batch).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('row').filter({ hasText: 'Saved batch' })).toHaveCount(0);
+    await single.getByRole('button', { name: 'Delete test example.org' }).click();
+    await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText('You haven’t started any tests in this browser yet.')).toBeVisible();
+    await expect(menuLink).toBeHidden();
 });
