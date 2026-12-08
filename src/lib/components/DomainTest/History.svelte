@@ -1,6 +1,5 @@
 <script lang="ts">
     import * as m from '@/messages';
-    import { getLocale } from '@/messages';
     import Button from '@/lib/components/Button/Button.svelte';
     import ButtonGroup from '@/lib/components/ButtonGroup/ButtonGroup.svelte';
     import {
@@ -10,6 +9,7 @@
     } from '@/lib/client.js';
     import { navigate } from '@/lib/router.svelte';
     import { createDateFormatter } from '@/lib/formatDate.ts';
+    import { resultUrl } from '@/lib/localeUrl.ts';
 
     type Props = {
         data: ResultData;
@@ -118,7 +118,7 @@
         {#each paginatedHistory as item}
             <li class={item.overall_result}>
                 <a
-                    href={`${import.meta.env.BASE_URL}${getLocale()}/result/${item.id}/`}
+                    href={resultUrl(item.id)}
                     onclick={onClickLink}
                 >
                     {formatDate(item.created_at)}

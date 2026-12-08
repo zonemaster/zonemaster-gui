@@ -44,6 +44,7 @@
         unavailable: { icon: 'question-circle', label: m.myTestsStatusUnavailable },
     };
     const legendStatuses = ['finished', 'failed', 'ongoing'] as const;
+    const columnCount = $derived(5 + Number(showTestType) + Number(Boolean(onDelete)));
 
     onMount(() => observeTableScroll(wrapper));
 </script>
@@ -128,7 +129,7 @@
             {#if showStatusLegend}
                 <tfoot>
                     <tr>
-                        <td colspan={showTestType ? 6 : 5}>
+                        <td colspan={columnCount}>
                             <h3 class="zm-batch-test__legend-heading">{m.batchTestIconLegendHeading()}</h3>
                             <div class="zm-batch-test__legend">
                                 {#each legendStatuses as status (status)}

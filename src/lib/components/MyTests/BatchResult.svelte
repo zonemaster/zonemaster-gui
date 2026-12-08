@@ -5,10 +5,10 @@
     import { getBatchStatus, getTestParams, isBatchFinished } from '@/lib/client.ts';
     import { finishStoredTest, getStoredTest, type StoredTest } from '@/lib/testStorage.ts';
     import * as m from '@/messages';
+    import { localeUrl, resultUrl } from '@/lib/localeUrl.ts';
     import TestHistoryTable, { type TestHistoryRow } from './TestHistoryTable.svelte';
 
     const { batchId }: { batchId: string } = $props();
-    const localeBase = `${import.meta.env.BASE_URL}${m.getLocale()}/`;
     let storedBatch = $state<StoredTest>();
     let tests = $state<TestHistoryRow[]>();
     let loadError = $state('');
@@ -58,7 +58,7 @@
                         name: await getDomain(id),
                         type: 'single',
                         status: finished ? 'finished' : 'ongoing',
-                        resultUrl: finished ? `${localeBase}result/${id}/` : undefined,
+                        resultUrl: finished ? resultUrl(id) : undefined,
                     };
                 }));
                 if (stopped) return;
@@ -120,7 +120,7 @@
     {/if}
     {#if storedBatch}
         <div class="zm-batch-tests__back">
-            <a class="zm-button" href={`${localeBase}my-tests/`}>
+            <a class="zm-button" href={localeUrl('my-tests/')}>
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 {m.myTestsNav()}
             </a>

@@ -27,10 +27,10 @@
     import Copy from '../Copy/Copy.svelte';
     import { resultIcon } from '@/lib/resultIcon.ts';
     import * as m from '@/messages';
-    import { getLocale } from '@/messages';
     import { groupResult } from '@/lib/groupResult.ts';
     import { decodeDomain } from '@/lib/decodeDomain.ts';
     import { createDateFormatter } from '@/lib/formatDate.ts';
+    import { localeUrl } from '@/lib/localeUrl.ts';
     import type { ResultFilter } from '@/types.ts';
 
     type Props = {
@@ -143,7 +143,7 @@
     // doesn't refetch the URL.
     const domain = $derived(data.params.domain);
     const unicodeDomain = $derived(decodeDomain(domain));
-    const faqUrl = `${import.meta.env.BASE_URL}${getLocale()}/faq/#tldurl`;
+    const faqUrl = localeUrl('faq/#tldurl');
 
     $effect(() => {
         let active = true;

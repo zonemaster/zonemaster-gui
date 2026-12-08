@@ -7,7 +7,7 @@ export function createDateFormatter(
     const formatter = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, options);
 
     return (value: string | Date): string => {
-        const date = typeof value === 'string' ? new Date(value) : value;
+        const date = new Date(value);
         return Number.isNaN(date.getTime()) ? date.toString() : formatter.format(date);
     };
 }

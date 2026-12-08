@@ -16,6 +16,7 @@
     import formToObj from '@/lib/formToObj.ts';
     import { getValidationErrorByPath } from '@/lib/getValidationErrorByPath.ts';
     import { saveTest } from '@/lib/testStorage.ts';
+    import { resultUrl } from '@/lib/localeUrl.ts';
     import type { FaqItem } from '@/content.config.ts';
 
     const {
@@ -33,8 +34,8 @@
     let batchError = $state('');
     let creatingBatch = $state(false);
 
-    const batchDomainCount = $derived(
-        batchDomains.split(/\r?\n/).filter((line) => line.trim()).length,
+    const batchDomainList = $derived(
+        batchDomains.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
     );
     const { currentState, currentContext, previousState } = $derived(machine);
     const isTesting = $derived(currentState === 'testing');
@@ -71,11 +72,7 @@
     }
 
     async function startBatch() {
-        const domains = batchDomains
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean);
-        if (!domains.length) {
+        if (!batchDomainList.length) {
             batchDomains = '';
             if (batchInput) {
                 batchInput.value = '';
@@ -90,7 +87,7 @@
         let id: string;
 
         try {
-            id = await createBatch(domains);
+            id = await createBatch(batchDomainList);
         } catch (error) {
             batchError =
                 getValidationErrorByPath(error, '/domains') ||
@@ -109,7 +106,7 @@
             finished: false,
         }).catch((error) => console.warn('Unable to save test history.', error));
 
-        document.location.href = `${import.meta.env.BASE_URL}${m.getLocale()}/result/${id}/`;
+        document.location.href = resultUrl(id);
     }
 
     function startTest(
@@ -136,8 +133,8 @@
     }
 
     $effect(() => {
-        if (currentState === 'complete' && previousState === 'testing') {
-            document.location.href = `${import.meta.env.BASE_URL}${m.getLocale()}/result/${currentContext.testId}/`;
+        if (currentState === 'complete' && previousState === 'testing' && currentContext.testId) {
+            document.location.href = resultUrl(currentContext.testId);
             transition('RESET');
         }
     });
@@ -246,11 +243,11 @@
                             aria-live="polite"
                         >
                             <span aria-hidden="true"
-                                >{batchDomainCount}/{maxBatchDomains}</span
+                                >{batchDomainList.length}/{maxBatchDomains}</span
                             >
                             <span class="zm-u-visually-hidden">
                                 {m.batchDomainsRemaining({
-                                    count: maxBatchDomains - batchDomainCount,
+                                    count: maxBatchDomains - batchDomainList.length,
                                 })}
                             </span>
                         </output>

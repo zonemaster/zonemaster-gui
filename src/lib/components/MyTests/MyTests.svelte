@@ -6,12 +6,14 @@
     import * as m from '@/messages';
     import { getBatchStatus, isBatchFinished, testProgress } from '@/lib/client.ts';
     import { deleteStoredTest, finishStoredTest, getStoredTests, type StoredTest } from '@/lib/testStorage.ts';
+    import { resultUrl } from '@/lib/localeUrl.ts';
     import TestHistoryTable, { type TestHistoryRow } from './TestHistoryTable.svelte';
 
     let tests = $state<StoredTest[] | null>(null);
     let loadFailed = $state(false);
     let deleteFailed = $state(false);
     const deleting = new SvelteSet<string>();
+    const unavailable = new SvelteSet<string>();
     let deleteDialog: HTMLDialogElement;
     let selectedTest = $state<StoredTest | undefined>();
 
@@ -36,7 +38,6 @@
             deleting.delete(id);
         }
     }
-    const unavailable = new SvelteSet<string>();
 
     async function checkFinished(test: StoredTest) {
         if (test.type === 'batch') return isBatchFinished(await getBatchStatus(test.id, false));
@@ -88,6 +89,10 @@
         };
     });
 
+    function displayName(test: StoredTest) {
+        return test.type === 'single' ? test.domain : test.name || test.id;
+    }
+
     function toHistoryRow(test: StoredTest): TestHistoryRow {
         const showResult = test.finished || test.type === 'batch';
         let status: TestHistoryRow['status'] = 'ongoing';
@@ -96,11 +101,11 @@
 
         return {
             id: test.id,
-            name: test.type === 'single' ? test.domain : test.name || test.id,
+            name: displayName(test),
             type: test.type,
             createdAt: test.createdAt,
             status,
-            resultUrl: showResult ? `${import.meta.env.BASE_URL}${m.getLocale()}/result/${test.id}/` : undefined,
+            resultUrl: showResult ? resultUrl(test.id) : undefined,
         };
     }
 </script>
@@ -133,8 +138,8 @@
     </header>
     <div class="zm-my-tests__dialog-content">
         {#if selectedTest}
-            {@const messageParts = m.myTestsDeleteConfirm({ name: "__TEST_NAME__" }).split("__TEST_NAME__")}
-            <p id="delete-test-message">{messageParts[0]}<strong>{toHistoryRow(selectedTest).name}</strong>{messageParts[1]}</p>
+            {@const [before, after] = m.myTestsDeleteConfirm({ name: '__TEST_NAME__' }).split('__TEST_NAME__')}
+            <p id="delete-test-message">{before}<strong>{displayName(selectedTest)}</strong>{after}</p>
         {/if}
     </div>
     <footer class="zm-my-tests__dialog-actions">
