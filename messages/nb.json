@@ -37,6 +37,7 @@
     "batchTestCreateFailed": "Kunne ikke starte batchtesten.",
     "batchTestProgress": "Fremdrift for batchtesting",
     "batchTestProgressUnavailable": "Kunne ikke laste batchtestens fremdrift. Prøver igjen…",
+    "batchTestNotFound": "Fant ikke batchtesten.",
     "batchTestResult": "Batchtestresultat",
     "batchTestTests": "Tester i denne batch",
     "batchTestIconLegendHeading": "Hva betyr ikonene?",

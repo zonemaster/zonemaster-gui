@@ -1,5 +1,33 @@
 import { expect, test } from './global-setup';
 
+test('stops polling when the backend reports an unknown batch', async ({ page }) => {
+    const batchId = 'B-4b48cb4a1e25b899s';
+    let polls = 0;
+
+    await page.clock.install();
+    await page.route('**/api', async (route) => {
+        const request = route.request().postDataJSON();
+        if (request?.method !== 'batch_status') {
+            await route.fallback();
+            return;
+        }
+
+        expect(request.params.batch_id).toBe(batchId);
+        polls++;
+        await route.fulfill({ json: {
+            jsonrpc: '2.0',
+            id: request.id,
+            error: { code: -32603, message: 'Unknown batch', data: { batch_id: batchId } },
+        } });
+    });
+
+    await page.goto(`/en/result/${batchId}/`);
+    await expect(page.getByText('Batch test not found.', { exact: true })).toBeVisible();
+    await page.clock.fastForward(60_000);
+    await expect(page.getByText('Batch test not found.', { exact: true })).toBeVisible();
+    expect(polls).toBe(1);
+});
+
 test('uses the batch limit when the RPC result is a string', async ({ page }) => {
     await page.goto('/en/');
     const toggle = page.getByRole('switch', { name: 'Batch testing' });

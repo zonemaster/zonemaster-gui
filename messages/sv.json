@@ -37,6 +37,7 @@
     "batchTestCreateFailed": "Det gick inte att starta batchtestet.",
     "batchTestProgress": "Batchtestets förlopp",
     "batchTestProgressUnavailable": "Det gick inte att läsa in batchtestets förlopp. Försöker igen…",
+    "batchTestNotFound": "Batchtestet hittades inte.",
     "batchTestResult": "Batchtestresultat",
     "batchTestTests": "Tester i denna batch",
     "batchTestIconLegendHeading": "Vad betyder ikonerna?",

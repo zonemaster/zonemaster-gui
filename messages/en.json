@@ -37,6 +37,7 @@
     "batchTestCreateFailed": "Unable to start the batch test.",
     "batchTestProgress": "Batch test progress",
     "batchTestProgressUnavailable": "Unable to load batch progress. Retrying…",
+    "batchTestNotFound": "Batch test not found.",
     "batchTestResult": "Batch test result",
     "batchTestTests": "Tests in this batch",
     "batchTestIconLegendHeading": "What do the icons mean?",

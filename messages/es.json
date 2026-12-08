@@ -37,6 +37,7 @@
     "batchTestCreateFailed": "No se pudo iniciar la prueba por lotes.",
     "batchTestProgress": "Progreso de las pruebas por lotes",
     "batchTestProgressUnavailable": "No se pudo cargar el progreso del lote. Volviendo a intentar…",
+    "batchTestNotFound": "No se encontró la prueba por lotes.",
     "batchTestResult": "Resultado de la prueba por lotes",
     "batchTestTests": "Pruebas de esta prueba por lotes",
     "batchTestIconLegendHeading": "¿Qué significan los iconos?",

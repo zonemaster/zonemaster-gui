@@ -37,6 +37,7 @@
     "batchTestCreateFailed": "Batchtesten kunne ikke startes.",
     "batchTestProgress": "Batchtestens status",
     "batchTestProgressUnavailable": "Batchtestens status kunne ikke hentes. Prøver igen…",
+    "batchTestNotFound": "Batchtesten blev ikke fundet.",
     "batchTestResult": "Batchtestresultat",
     "batchTestTests": "Test i denne batch",
     "batchTestIconLegendHeading": "Hvad betyder ikonerne?",

@@ -37,6 +37,7 @@
     "batchTestCreateFailed": "Erätestiä ei voitu käynnistää.",
     "batchTestProgress": "Erätestauksen edistyminen",
     "batchTestProgressUnavailable": "Erätestin edistymistä ei voitu ladata. Yritetään uudelleen…",
+    "batchTestNotFound": "Erätestiä ei löytynyt.",
     "batchTestResult": "Erätestin tulos",
     "batchTestTests": "Tämän erän testit",
     "batchTestIconLegendHeading": "Mitä kuvakkeet tarkoittavat?",

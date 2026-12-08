@@ -37,6 +37,7 @@
     "batchTestCreateFailed": "Paketnega testa ni bilo mogoče zagnati.",
     "batchTestProgress": "Napredek paketnega testiranja",
     "batchTestProgressUnavailable": "Napredka paketnega testa ni bilo mogoče naložiti. Poskušamo znova…",
+    "batchTestNotFound": "Paketnega preizkusa ni bilo mogoče najti.",
     "batchTestResult": "Rezultat paketnega preizkusa",
     "batchTestTests": "Preizkusi v tem paketu",
     "batchTestIconLegendHeading": "Kaj pomenijo ikone?",
