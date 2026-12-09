@@ -110,7 +110,7 @@
         <p role="status" class="zm-u-align-center u-m-x-auto">{loadError}</p>
     {/if}
     {#if tests}
-        <TestHistoryTable
+        <TestHistoryTablex
             caption={m.batchTestTests()}
             animateRows
             showStatusLegend
