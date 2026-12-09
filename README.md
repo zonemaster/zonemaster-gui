@@ -9,8 +9,8 @@ Zonemaster software go to the [Zonemaster documentation].
 
 ## Prerequisites
 
-Before installing the Zonemaster-GUI, ensure you have the Zonemaster Engine and
-Zonemaster-Backend setup. Refer to the [Zonemaster-Engine installation] and
+Before installing the Zonemaster GUI, ensure you have the Zonemaster Engine and
+Zonemaster Backend setup. Refer to the [Zonemaster-Engine installation] and
 [Zonemaster-Backend installation] guides.
 
 
@@ -18,7 +18,7 @@ Zonemaster-Backend setup. Refer to the [Zonemaster-Engine installation] and
 
 There are two ways to install the Zonemaster GUI:
 
-### Quick Install (5 minute)
+### Quick Install (5 minutes)
 Follow the [Zonemaster-GUI installation] guide for a standard installation.
 
 ### Full Customization (30 minutes)
