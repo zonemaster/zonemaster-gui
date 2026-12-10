@@ -16,7 +16,6 @@
     "showOptions": "Показати опції",
     "hideOptions": "Сховати опції",
     "noticeHeading": "Увага! Докладніше про тест неделегованого домену",
-    "noticeLink": "/uk/faq/#undelegated",
     "noticeText": "Що таке тест неделегованого домену?",
     "nameServers": "Сервери імен",
     "nameserver": "Сервер імен {index}",

@@ -33,6 +33,7 @@ test.describe('Zonemaster test FR16 - [The advanced view should have a text desc
             const alert = page.locator('#advanced-options div[role="alert"]');
 
             await expect(alert.locator('a')).toContainText(text);
+            await expect(alert.locator('a')).toHaveAttribute('href', `/${lang}/faq/#undelegated`);
         }
     });
 });

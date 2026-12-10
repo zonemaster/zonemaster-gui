@@ -16,7 +16,6 @@
     "showOptions": "Vis alternativer",
     "hideOptions": "Skjul alternativer",
     "noticeHeading": "NB! Mer informasjon om udelegerte sjekker",
-    "noticeLink": "/nb/faq/#undelegated",
     "noticeText": "Hva er en udelegert domenesjekk?",
     "nameServers": "Navnetjenere",
     "nameserver": "Navnetjener {index}",

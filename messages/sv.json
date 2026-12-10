@@ -16,7 +16,6 @@
     "showOptions": "Fler inställningar",
     "hideOptions": "Dölj inställningar",
     "noticeHeading": "Info! Mer info om test av odelegerad domän",
-    "noticeLink": "/sv/faq/#undelegated",
     "noticeText": "Vad är ett odelegerat domännamnstest?",
     "nameServers": "Namnservrar",
     "nameserver": "Namnserver {index}",
