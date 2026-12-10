@@ -76,7 +76,6 @@
     "createdOn": "Luotu",
     "filterSeverityLevels": "Suodata vakavuustasot",
     "profileText": "Profiili",
-    "profileLink": "/fi/faq/#profiles",
     "tldURL": "TLD-URL",
     "tldURLInfo": "Vieraile rekisterissä saadaksesi lisätietoja .{topdomain}-verkkotunnuksesta.",
     "readMoreAboutTopLevelDomains": "Mikä on TLD:n tietolinkki?",

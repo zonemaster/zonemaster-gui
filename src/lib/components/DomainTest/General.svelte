@@ -1,5 +1,6 @@
 <script lang="ts">
     import * as m from '@/messages';
+    import { getLocale } from '@/messages';
     import Stack from '@/lib/components/Stack/Stack.svelte';
     import Grid from '@/lib/components/Grid/Grid.svelte';
     import Select from '@/lib/components/Select/Select.svelte';
@@ -46,11 +47,15 @@
             <div>
                 <Select
                     name="profile"
+                    id="profile"
                     value="default"
                     options={profiles}
                 >
                     {#snippet labelContent()}
-                        <a href={m.profileLink()}>{m.profileText()}</a>
+                        <a
+                            href={`${import.meta.env.BASE_URL}${getLocale()}/faq/#profiles`}
+                            target="_blank"
+                        >{m.profileText()}</a>
                     {/snippet}
                 </Select>
             </div>

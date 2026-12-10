@@ -1,5 +1,5 @@
 ---
-question: Qu'est ce qu'un profil ?
+question: Qu'est-ce qu'un profil ?
 category: Utilisation de Zonemaster
 ---
 
