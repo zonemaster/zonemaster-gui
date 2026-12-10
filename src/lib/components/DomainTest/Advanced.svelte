@@ -1,5 +1,6 @@
 <script>
     import * as m from '@/messages';
+    import { getLocale } from '@/messages';
     import Records from '@/lib/components/DomainTest/Records.svelte';
     import Nameservers from '@/lib/components/DomainTest/Nameservers.svelte';
     import General from '@/lib/components/DomainTest/General.svelte';
@@ -8,7 +9,7 @@
 </script>
 <Alert variant="centered">
     {m.noticeHeading()}<br>
-    <a href="{m.noticeLink()}">{m.noticeText()}</a>
+    <a href={`${import.meta.env.BASE_URL}${getLocale()}/faq/#undelegated`}>{m.noticeText()}</a>
 </Alert>
 <Nameservers />
 <hr />
