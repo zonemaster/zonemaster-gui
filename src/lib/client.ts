@@ -59,6 +59,49 @@ export async function profileNames(): Promise<string[]> {
     return rpc('profile_names', {}, false);
 }
 
+export async function maxAnonymousBatchSize(): Promise<number> {
+    const result: number | string | { value: number | string } = await rpc(
+        'conf_max_anonymous_batch_size',
+        {},
+        false,
+    );
+    // Some backends return the limit directly instead of wrapping it in an object.
+    const value = typeof result === 'object' ? result.value : result;
+    return typeof value === 'string' ? Number(value) : value;
+}
+
+export async function createBatch(domains: string[]): Promise<string> {
+    return rpc('batch_create', { domains }, false);
+}
+
+export type BatchStatus = {
+    waiting_count: number;
+    running_count: number;
+    finished_count: number;
+    waiting_tests?: string[];
+    running_tests?: string[];
+    finished_tests?: string[];
+};
+
+export function isBatchFinished(status: BatchStatus): boolean {
+    return Number(status.waiting_count) === 0 && Number(status.running_count) === 0;
+}
+
+export async function getBatchStatus(batchId: string, includeTests = true): Promise<BatchStatus> {
+    return rpc(
+        'batch_status',
+        {
+            batch_id: batchId,
+            ...(includeTests ? {
+                list_waiting_tests: true,
+                list_running_tests: true,
+                list_finished_tests: true,
+            } : {}),
+        },
+        false,
+    );
+}
+
 export type Nameservers = {
     ns: string;
     ip?: string;
@@ -118,6 +161,10 @@ export async function testProgress(testId: string): Promise<number> {
 
 export async function getTestResults(testId: string): Promise<ResultData> {
     return rpc('get_test_results', { id: testId, language: language() }, false);
+}
+
+export async function getTestParams(testId: string): Promise<StartDomainTestData> {
+    return rpc('get_test_params', { test_id: testId }, false);
 }
 
 export type TldUrlData = {

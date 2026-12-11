@@ -1,6 +1,5 @@
 <script lang="ts">
     import * as m from '@/messages';
-    import { getLocale } from '@/messages';
     import Button from '@/lib/components/Button/Button.svelte';
     import ButtonGroup from '@/lib/components/ButtonGroup/ButtonGroup.svelte';
     import {
@@ -9,13 +8,22 @@
         type TestHistoryItem,
     } from '@/lib/client.js';
     import { navigate } from '@/lib/router.svelte';
-    import { formatDate } from '@/lib/formatDate.ts';
+    import { createDateFormatter } from '@/lib/formatDate.ts';
+    import { resultUrl } from '@/lib/localeUrl.ts';
 
     type Props = {
         data: ResultData;
     };
 
     const { data }: Props = $props();
+    const formatDate = createDateFormatter({
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'shortOffset',
+    });
     let history: TestHistoryItem[] = $state([]);
     let filteredHistory: TestHistoryItem[] = $state([]);
     let page: number = $state(1);
@@ -110,7 +118,7 @@
         {#each paginatedHistory as item}
             <li class={item.overall_result}>
                 <a
-                    href={`${import.meta.env.BASE_URL}${getLocale()}/result/${item.id}/`}
+                    href={resultUrl(item.id)}
                     onclick={onClickLink}
                 >
                     {formatDate(item.created_at)}

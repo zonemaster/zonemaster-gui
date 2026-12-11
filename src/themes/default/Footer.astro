@@ -7,7 +7,7 @@ import config from '@/config';
 
 <footer class="zm-footer">
     <div class="container">
-        <Grid client:load cols={2} gap="xs">
+        <Grid cols={2} gap="xs">
             <div class="zm-footer-program-versions">
                 <ProgramVersions client:idle />
             </div>
@@ -37,7 +37,7 @@ import config from '@/config';
             </div>
         </Grid>
     </div>
-    <Grid client:load cols={1}>
+    <Grid cols={1}>
         <div class="zm-footer-copyright">
             {m.copyright()}
         </div>

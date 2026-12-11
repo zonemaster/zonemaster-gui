@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { location } from '@/lib/router.svelte.js';
+    import { location } from '@/lib/router.svelte.ts';
     import { getTestResults, type ResultData } from '@/lib/client.js';
     import { decodeDomain } from '@/lib/decodeDomain.ts';
     import ResultInfo from '@/lib/components/DomainTest/ResultInfo.svelte';
@@ -8,23 +8,35 @@
 
     type Props = {
         aboutLevels: FaqItem | null;
+        testId?: string;
     };
 
-    const { aboutLevels }: Props = $props();
+    const { aboutLevels, testId }: Props = $props();
 
-    let id = $derived.by(() => {
-        const match = location.pathname.match(/\/result\/([^/]+)/);
-        return match ? match[1] : null;
-    });
+    const id = $derived(
+        testId ?? location.pathname.match(/\/result\/([^/]+)/)?.[1] ?? null,
+    );
 
     let loading = $state(true);
     let result: ResultData | null = $state(null);
 
     $effect(() => {
-        if (!id) return;
+        const currentId = id;
 
-        getTestResults(id)
+        result = null;
+
+        if (!currentId) {
+            loading = false;
+            return;
+        }
+
+        loading = true;
+        let cancelled = false;
+
+        getTestResults(currentId)
             .then((data) => {
+                if (cancelled) return;
+
                 result = data;
 
                 document.title = config.setTitle(
@@ -32,8 +44,12 @@
                 );
             })
             .finally(() => {
-                loading = false;
+                if (!cancelled) loading = false;
             });
+
+        return () => {
+            cancelled = true;
+        };
     });
 </script>
 {#if id && loading}
@@ -41,6 +57,6 @@
 {/if}
 {#if id && result}
     {#key id}
-        <ResultInfo aboutLevels={aboutLevels} data={result} />
+        <ResultInfo {aboutLevels} data={result} />
     {/key}
 {/if}

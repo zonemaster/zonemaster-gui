@@ -15,7 +15,7 @@ test.describe('Zonemaster test FR26 - [Shows results with empty testcases]', () 
             }),
         ).toBeVisible();
 
-        await page.getByRole('button', { name: 'Expand all modules' }).click();
+        await page.getByRole('switch', { name: 'Expand all' }).check();
 
         await expect(page.locator('#zmModule-Backend-content')).toContainText(
             'The backend returned a result without a testcase.',

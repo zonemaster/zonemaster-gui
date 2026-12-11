@@ -32,6 +32,10 @@ export function success(message: string) {
     addAlert('success', message);
 }
 
-export function removeAlert(alert: Alert) {
-    alerts.splice(alerts.indexOf(alert), 1);
+export function removeAlert(id: string) {
+    const index = alerts.findIndex((alert) => alert.id === id);
+
+    if (index !== -1) {
+        alerts.splice(index, 1);
+    }
 }
