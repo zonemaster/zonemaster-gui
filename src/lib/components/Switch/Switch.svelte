@@ -31,6 +31,6 @@
     <label for="{id}" id="{id}-label">{@render children?.()}</label>
   {/if}
   <Button type="button" id={id} aria-controls={controls || null} variant="transparent" {size} class="switch-toggle" aria-expanded={active} aria-labelledby={iconOnly ? null : `${id}-label`} ariaLabel={iconOnly ? label : undefined} title={iconOnly ? label : undefined} onclick={onClick}>
-    <i class="bi bi-{icon}"></i>
+    <i class="bi bi-{icon}" aria-hidden="true"></i>
   </Button>
 </div>
