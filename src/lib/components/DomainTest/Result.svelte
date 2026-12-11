@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { location } from '@/lib/router.svelte.ts';
     import { getTestResults, type ResultData } from '@/lib/client.js';
     import { decodeDomain } from '@/lib/decodeDomain.ts';
     import ResultInfo from '@/lib/components/DomainTest/ResultInfo.svelte';
@@ -13,21 +13,30 @@
 
     const { aboutLevels, testId }: Props = $props();
 
-    let id = $state<string | null>(null);
+    const id = $derived(
+        testId ?? location.pathname.match(/\/result\/([^/]+)/)?.[1] ?? null,
+    );
 
     let loading = $state(true);
     let result: ResultData | null = $state(null);
 
-    onMount(() => {
-        id = testId ?? window.location.pathname.match(/\/result\/([^/]+)/)?.[1] ?? null;
+    $effect(() => {
+        const currentId = id;
 
-        if (!id) {
+        result = null;
+
+        if (!currentId) {
             loading = false;
             return;
         }
 
-        getTestResults(id)
+        loading = true;
+        let cancelled = false;
+
+        getTestResults(currentId)
             .then((data) => {
+                if (cancelled) return;
+
                 result = data;
 
                 document.title = config.setTitle(
@@ -35,8 +44,12 @@
                 );
             })
             .finally(() => {
-                loading = false;
+                if (!cancelled) loading = false;
             });
+
+        return () => {
+            cancelled = true;
+        };
     });
 </script>
 {#if id && loading}

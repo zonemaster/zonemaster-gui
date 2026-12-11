@@ -1,3 +1,5 @@
+<svelte:options customElement={{ tag: 'zm-domain-test', shadow: 'none' }} />
+
 <script lang="ts">
     import { onMount } from 'svelte';
     import * as m from '@/messages';

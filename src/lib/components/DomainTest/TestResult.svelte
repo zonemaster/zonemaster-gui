@@ -2,15 +2,15 @@
     import { onMount } from 'svelte';
     import * as m from '@/messages';
     import type { FaqItem } from '@/content.config.ts';
+    import { location } from '@/lib/router.svelte.ts';
     import BatchResult from '@/lib/components/MyTests/BatchResult.svelte';
     import Result from './Result.svelte';
 
     const { aboutLevels }: { aboutLevels: FaqItem | null } = $props();
-    let id = $state<string>();
+    const id = $derived(location.pathname.match(/\/result\/([^/]+)/)?.[1]);
 
     onMount(() => {
         m.setLocale(document.documentElement.lang);
-        id = window.location.pathname.match(/\/result\/([^/]+)/)?.[1];
     });
 </script>
 

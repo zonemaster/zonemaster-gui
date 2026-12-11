@@ -22,7 +22,7 @@ const { title } = Astro.props;
         <slot />
     </Content>
     <Footer />
-    <Alerts />
+    <Alerts client:idle />
 
     <script src="./scripts/tab-highlighting.js" />
     <script src="./scripts/a11y-toggle.js" />
