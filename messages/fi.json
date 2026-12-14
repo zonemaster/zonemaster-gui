@@ -14,6 +14,7 @@
     "myTestsStatusUnavailable": "Tilaa ei saatavilla",
     "myTestsLink": "Näytä",
     "myTestsDelete": "Poista",
+    "myTestsRemoveTooltip": "Poista tallennetuista testeistä",
     "myTestsDeleteNamed": "Poista testi {name}",
     "myTestsDeleteConfirm": "Poistetaanko testi {name} tallennetuista testeistä?",
     "myTestsDeleteTitle": "Poista testi",

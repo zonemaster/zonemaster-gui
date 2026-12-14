@@ -14,6 +14,7 @@
     "myTestsStatusUnavailable": "Status ej tillgänglig",
     "myTestsLink": "Visa",
     "myTestsDelete": "Ta bort",
+    "myTestsRemoveTooltip": "Ta bort från dina sparade tester",
     "myTestsDeleteNamed": "Ta bort test {name}",
     "myTestsDeleteConfirm": "Ta bort testet {name} från dina sparade tester?",
     "myTestsDeleteTitle": "Ta bort test",

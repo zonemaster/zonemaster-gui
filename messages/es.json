@@ -14,6 +14,7 @@
     "myTestsStatusUnavailable": "Estado no disponible",
     "myTestsLink": "Ver",
     "myTestsDelete": "Eliminar",
+    "myTestsRemoveTooltip": "Quitar de tus pruebas guardadas",
     "myTestsDeleteNamed": "Eliminar la prueba {name}",
     "myTestsDeleteConfirm": "¿Eliminar la prueba {name} de tus pruebas guardadas?",
     "myTestsDeleteTitle": "Eliminar prueba",

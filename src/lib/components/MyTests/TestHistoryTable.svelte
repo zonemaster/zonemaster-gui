@@ -122,7 +122,7 @@
                         </td>
                         {#if onDelete}
                             <td class="zm-batch-test__view-cell">
-                                <button class="zm-my-tests__delete" type="button" aria-label={m.myTestsDeleteNamed({ name: row.name || row.id })} title={m.myTestsDelete()} disabled={deleting?.has(row.id)} onclick={() => onDelete(row.id)}>
+                                <button class="zm-my-tests__delete" type="button" aria-label={m.myTestsDeleteNamed({ name: row.name || row.id })} title={m.myTestsRemoveTooltip()} disabled={deleting?.has(row.id)} onclick={() => onDelete(row.id)}>
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
                             </td>

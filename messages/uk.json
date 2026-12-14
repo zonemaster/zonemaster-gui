@@ -86,5 +86,12 @@
     "exportHtml": "HTML",
     "exportCsv": "CSV",
     "exportText": "Текст",
-    "share": "Поділитися"
+    "share": "Поділитися",
+    "myTestsDelete": "Прибрати",
+    "myTestsRemoveTooltip": "Прибрати зі збережених тестів",
+    "myTestsDeleteNamed": "Прибрати тест {name}",
+    "myTestsDeleteConfirm": "Прибрати тест {name} зі збережених тестів?",
+    "myTestsDeleteTitle": "Прибрати тест",
+    "myTestsDeleteFailed": "Не вдалося прибрати збережений тест.",
+    "cancel": "Скасувати"
 }
