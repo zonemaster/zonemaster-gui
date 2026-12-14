@@ -20,7 +20,7 @@
         rows,
         animateRows = false,
         showStatusLegend = false,
-        showTestType = true,
+        showHistoryColumns = true,
         nameHeading = m.batchTestDomain(),
         onDelete,
         deleting,
@@ -29,7 +29,7 @@
         rows: TestHistoryRow[];
         animateRows?: boolean;
         showStatusLegend?: boolean;
-        showTestType?: boolean;
+        showHistoryColumns?: boolean;
         nameHeading?: string;
         onDelete?: (id: string) => void;
         deleting?: Set<string>;
@@ -44,7 +44,7 @@
         unavailable: { icon: 'question-circle', label: m.myTestsStatusUnavailable },
     };
     const legendStatuses = ['finished', 'failed', 'ongoing'] as const;
-    const columnCount = $derived(5 + Number(showTestType) + Number(Boolean(onDelete)));
+    const columnCount = $derived((showHistoryColumns ? 6 : 4) + Number(Boolean(onDelete)));
 
     onMount(() => observeTableScroll(wrapper));
 </script>
@@ -64,11 +64,13 @@
             <thead>
                 <tr>
                     <th scope="col">{nameHeading}</th>
-                    {#if showTestType}
+                    {#if showHistoryColumns}
                         <th class="zm-my-tests__metadata" scope="col">{m.myTestsTestType()}</th>
                     {/if}
                     <th class="zm-my-tests__metadata" scope="col">{m.myTestsTestId()}</th>
-                    <th class="zm-my-tests__metadata" scope="col">{m.myTestsDate()}</th>
+                    {#if showHistoryColumns}
+                        <th class="zm-my-tests__metadata" scope="col">{m.myTestsDate()}</th>
+                    {/if}
                     <th scope="col">{m.batchTestStatus()}</th>
                     <th class="zm-batch-test__view-cell" scope="col">{m.myTestsLink()}</th>
                     {#if onDelete}<th class="zm-batch-test__view-cell zm-my-tests__delete-heading" scope="col">{m.myTestsDelete()}</th>{/if}
@@ -81,20 +83,22 @@
                     {@const resultLabel = row.type === 'batch' ? m.myTestsShowBatchTests() : m.batchTestGoToResult()}
                     <tr class={`zm-batch-test__row zm-batch-test__row--${row.status}`} animate:flip={{ duration: animateRows ? batchRowAnimationDuration : 0 }}>
                         <td data-row-header="true" title={row.name}>{row.name || '—'}</td>
-                        {#if showTestType}
+                        {#if showHistoryColumns}
                             <td class="zm-my-tests__metadata">{row.type === 'batch' ? m.myTestsBatch() : m.myTestsSingle()}</td>
                         {/if}
                         <td class="zm-my-tests__metadata">{row.id}</td>
-                        <td class="zm-my-tests__metadata">
-                            {#if row.createdAt !== undefined}
-                                {@const date = new Date(row.createdAt)}
-                                <time datetime={date.toISOString()}>
-                                    {formatDate(date)}
-                                </time>
-                            {:else}
-                                —
-                            {/if}
-                        </td>
+                        {#if showHistoryColumns}
+                            <td class="zm-my-tests__metadata">
+                                {#if row.createdAt !== undefined}
+                                    {@const date = new Date(row.createdAt)}
+                                    <time datetime={date.toISOString()}>
+                                        {formatDate(date)}
+                                    </time>
+                                {:else}
+                                    —
+                                {/if}
+                            </td>
+                        {/if}
                         <td>
                             <i
                                 class={`bi bi-${status.icon} zm-batch-test__icon zm-batch-test__icon--${row.status}`}

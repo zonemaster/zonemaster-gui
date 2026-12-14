@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import config from '@/config';
+    import { createDateFormatter } from '@/lib/formatDate.ts';
     import { ClientError } from '@/lib/ClientError.ts';
     import { getBatchStatus, getTestParams, isBatchFinished } from '@/lib/client.ts';
     import { finishStoredTest, getStoredTest, type StoredTest } from '@/lib/testStorage.ts';
@@ -9,6 +10,7 @@
     import TestHistoryTable, { type TestHistoryRow } from './TestHistoryTable.svelte';
 
     const { batchId }: { batchId: string } = $props();
+    const formatDate = createDateFormatter();
     let storedBatch = $state<StoredTest>();
     let tests = $state<TestHistoryRow[]>();
     let loadError = $state('');
@@ -103,7 +105,13 @@
 </script>
 
 <h1 class="zm-faq-title zm-u-align-center u-m-x-auto">{m.batchTestResult()}</h1>
-<p class="preamble zm-u-align-center u-m-x-auto">{batchId}</p>
+<p class="preamble zm-u-align-center u-m-x-auto">
+    {batchId}
+    {#if storedBatch}
+        {@const date = new Date(storedBatch.createdAt)}
+        · <time datetime={date.toISOString()}>{formatDate(date)}</time>
+    {/if}
+</p>
 <section class="rhythm zm-faq-section">
     <div class="zm-u-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
     {#if loadError}
@@ -114,8 +122,8 @@
             caption={m.batchTestTests()}
             animateRows
             showStatusLegend
-            showTestType={false}
-            rows={tests.map((test) => ({ ...test, createdAt: storedBatch?.createdAt }))}
+            showHistoryColumns={false}
+            rows={tests}
         />
     {/if}
     {#if storedBatch}
