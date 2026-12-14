@@ -23,7 +23,7 @@
     versionInfo().then((data: Data) => {
       versions = Object.entries(data).map(([key, value]) => ({key, value}));
     }).catch((err) => {
-      error('Failed to fetch version information');
+      error(m.programVersionsFetchFailed());
     }).finally(() => {
       loading = false;
     });
@@ -31,7 +31,7 @@
 </script>
 
 {#if loading}
-  <p>Loading...</p>
+  <p>{m.loading()}</p>
 {:else}
   <Switch id="program-versions-toggle" controls="program-versions" active={version} onClick={() => version = !version}>
       {m.programVersions()}

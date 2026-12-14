@@ -7,6 +7,7 @@
     import Stack from '@/lib/components/Stack/Stack.svelte';
     import Button from '@/lib/components/Button/Button.svelte';
     import FilterToggle from '@/lib/components/FilterToggle/FilterToggle.svelte';
+    import RadioButtonSlider from '@/lib/components/RadioButtonSlider/RadioButtonSlider.svelte';
     import ResultModule from '@/lib/components/DomainTest/ResultModule.svelte';
     import stack from '@/lib/components/Stack/stack.module.css';
     import Input from '@/lib/components/Input/Input.svelte';
@@ -26,9 +27,10 @@
     import Copy from '../Copy/Copy.svelte';
     import { resultIcon } from '@/lib/resultIcon.ts';
     import * as m from '@/messages';
-    import { getLocale } from '@/messages';
     import { groupResult } from '@/lib/groupResult.ts';
     import { decodeDomain } from '@/lib/decodeDomain.ts';
+    import { createDateFormatter } from '@/lib/formatDate.ts';
+    import { localeUrl } from '@/lib/localeUrl.ts';
     import type { ResultFilter } from '@/types.ts';
 
     type Props = {
@@ -37,6 +39,7 @@
     };
 
     const { data, aboutLevels }: Props = $props();
+    const formatDate = createDateFormatter({ dateStyle: 'medium', timeStyle: 'medium' });
     let filter: ResultFilter = $state({
         levels: {
             ALL: true,
@@ -96,12 +99,15 @@
         filter.query = (target as HTMLInputElement).value;
     }
 
-    function expandAllModules() {
-        expandAll(Object.keys(result.modulesMap));
-    }
+    function toggleAllModules(event: Event & { currentTarget: HTMLInputElement }) {
+        const modules = Object.keys(result.modulesMap);
 
-    function collapseAllModules() {
-        collapseAll(Object.keys(result.modulesMap));
+        if (event.currentTarget.checked) {
+            expandAll(modules);
+            return;
+        }
+
+        collapseAll(modules);
     }
 
     // Handle popover close on click outside
@@ -123,11 +129,7 @@
         }
     }
 
-    let shareUrl = window.location.href;
-
-    if (shareUrl.includes('#')) {
-        shareUrl = shareUrl.split('#')[0];
-    }
+    const shareUrl = window.location.href.split('#')[0];
 
     let tldUrl = $state('');
     let tld = $state('');
@@ -141,7 +143,7 @@
     // doesn't refetch the URL.
     const domain = $derived(data.params.domain);
     const unicodeDomain = $derived(decodeDomain(domain));
-    const faqUrl = `${import.meta.env.BASE_URL}${getLocale()}/faq/#tldurl`;
+    const faqUrl = localeUrl('faq/#tldurl');
 
     $effect(() => {
         let active = true;
@@ -177,12 +179,7 @@
     <Stack middle wrap spaceBetween>
         <div>
             {m.createdOn()}
-            <time datetime={data.created_at}
-                >{new Intl.DateTimeFormat('en-US', {
-                    dateStyle: 'medium',
-                    timeStyle: 'medium',
-                }).format(new Date(data.created_at))}</time
-            >
+            <time datetime={data.created_at}>{formatDate(data.created_at)}</time>
         </div>
         <Stack middle wrap gap="xs" class="zm-popover-row">
             {#if tldUrl}
@@ -429,40 +426,42 @@
                 content={aboutLevels.answer}
             ></Collapsible>
         {/if}
-        <fieldset
-            class="zm-fieldset {stack.stack} {stack.wrap} {stack.bottom} {stack[
-                'gap--xs'
-            ]}"
-        >
-            <div class={stack.expand}>
-                <Input
-                    id="filterQuery"
-                    type="search"
-                    placeholder={m.search()}
-                    name="q"
-                    bind:value={filter.query}
-                    label={m.searchInText()}
-                    onInput={onQueryChange}
-                />
-            </div>
-            <Button onClick={expandAllModules} variant="secondary"
-                >{m.expandAll()}</Button
+        <fieldset class="zm-fieldset">
+            <label class="zm-u-visually-hidden" for="filterQuery"
+                >{m.searchInText()}</label
             >
-            <Button onClick={collapseAllModules} variant="secondary"
-                >{m.collapseAll()}</Button
-            >
-        </fieldset>
-        <Stack vertical gap="xs">
-            {#each result.modules as module}
-                {#key module}
-                    <ResultModule
-                        data={module}
-                        summary={result.moduleSummary[module.name]}
-                        descriptions={data.testcase_descriptions}
+            <Stack middle wrap gap="xs" class="zm-result__module-toggle-row">
+                <div class={stack.expand}>
+                    <Input
+                        id="filterQuery"
+                        type="search"
+                        placeholder={m.searchInText()}
+                        name="q"
+                        bind:value={filter.query}
+                        onInput={onQueryChange}
                     />
-                {/key}
-            {/each}
-        </Stack>
+                </div>
+                <RadioButtonSlider
+                    id="expand-all-modules-toggle"
+                    label={m.expandAll()}
+                    controls="result-modules"
+                    onChange={toggleAllModules}
+                />
+            </Stack>
+        </fieldset>
+        <div id="result-modules">
+            <Stack vertical gap="xs">
+                {#each result.modules as module}
+                    {#key module}
+                        <ResultModule
+                            data={module}
+                            summary={result.moduleSummary[module.name]}
+                            descriptions={data.testcase_descriptions}
+                        />
+                    {/key}
+                {/each}
+            </Stack>
+        </div>
     </Stack>
 </div>
 
