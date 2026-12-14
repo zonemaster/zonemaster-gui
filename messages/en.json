@@ -41,6 +41,7 @@
     "batchDomainNamesPlaceholder": "Domain names, one per row, {count} domains maximum",
     "batchTestName": "Choose a batch test name",
     "batchDomainsRemaining": "Domains remaining: {count}",
+    "batchTooManyDomains": "Too many domains. You can test up to {count} at a time.",
     "batchTestCreateFailed": "Unable to start the batch test.",
     "batchTestProgressUnavailable": "Unable to load batch progress. Retrying…",
     "batchTestNotFound": "Batch test not found.",

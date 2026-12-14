@@ -45,6 +45,7 @@
     "resetForm": "Скинути форму",
     "programVersions": "Версії програм",
     "programVersionsFetchFailed": "Не вдалося отримати інформацію про версії.",
+    "batchTooManyDomains": "Забагато доменів. Одночасно можна перевірити не більше {count}.",
     "sourceCode": "Вихідний код",
     "documentation": "Документація",
     "copyright": "Copyright © AFNIC та The Swedish Internet Foundation. Усі права захищено",

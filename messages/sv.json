@@ -41,6 +41,7 @@
     "batchDomainNamesPlaceholder": "Domännamn, ett per rad, högst {count} domäner",
     "batchTestName": "Välj ett namn på batchtestet",
     "batchDomainsRemaining": "Återstående domäner: {count}",
+    "batchTooManyDomains": "För många domäner. Du kan testa högst {count} åt gången.",
     "batchTestCreateFailed": "Det gick inte att starta batchtestet.",
     "batchTestProgressUnavailable": "Det gick inte att läsa in batchtestets förlopp. Försöker igen…",
     "batchTestNotFound": "Batchtestet hittades inte.",

@@ -41,6 +41,7 @@
     "batchDomainNamesPlaceholder": "Imena domen, eno v vsaki vrstici, največ {count} domen",
     "batchTestName": "Izberite ime paketnega preizkusa",
     "batchDomainsRemaining": "Preostale domene: {count}",
+    "batchTooManyDomains": "Preveč domen. Hkrati jih lahko preizkusite največ {count}.",
     "batchTestCreateFailed": "Paketnega testa ni bilo mogoče zagnati.",
     "batchTestProgressUnavailable": "Napredka paketnega testa ni bilo mogoče naložiti. Poskušamo znova…",
     "batchTestNotFound": "Paketnega preizkusa ni bilo mogoče najti.",

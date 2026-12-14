@@ -41,6 +41,7 @@
     "batchDomainNamesPlaceholder": "Domænenavne, ét pr. linje, højst {count} domæner",
     "batchTestName": "Vælg et navn til batchtesten",
     "batchDomainsRemaining": "Resterende domæner: {count}",
+    "batchTooManyDomains": "For mange domæner. Du kan højst teste {count} ad gangen.",
     "batchTestCreateFailed": "Batchtesten kunne ikke startes.",
     "batchTestProgressUnavailable": "Batchtestens status kunne ikke hentes. Prøver igen…",
     "batchTestNotFound": "Batchtesten blev ikke fundet.",

@@ -28,7 +28,7 @@ test('stops polling when the backend reports an unknown batch', async ({ page })
     expect(polls).toBe(1);
 });
 
-test('uses the batch limit when the RPC result is a string', async ({ page }) => {
+test('preserves batch mode and advanced options when switching modes', async ({ page }) => {
     await page.goto('/en/');
     const toggle = page.getByRole('switch', { name: 'Batch testing' });
     await expect(toggle).toBeEnabled();
@@ -39,20 +39,53 @@ test('uses the batch limit when the RPC result is a string', async ({ page }) =>
     await expect(page.locator('#advanced-toggle')).toBeHidden();
     await expect(reset).toBeHidden();
 
-    const domains = page.getByPlaceholder('Domain names, one per row, 10 domains maximum');
-    const allowedDomains = Array.from({ length: 10 }, (_, index) => `domain-${index + 1}.example`);
-
-    await domains.fill([...allowedDomains, 'extra.example'].join('\n'));
-    await expect(domains).toHaveValue(allowedDomains.join('\n'));
-    await expect(page.getByText('10/10', { exact: true })).toBeVisible();
-
     await toggle.uncheck();
     await expect(reset).toBeVisible();
     await toggle.check();
 
     await page.reload();
-    await expect(page.getByRole('switch', { name: 'Batch testing' })).toBeChecked();
-    await expect(domains).toBeEditable();
+    await expect(toggle).toBeChecked();
+    await expect(page.getByRole('textbox', { name: 'Domain names' })).toBeEditable();
+});
+
+test('enforces the batch limit from a string RPC result without truncating input', async ({ page }) => {
+    await page.goto('/en/');
+    const toggle = page.getByRole('switch', { name: 'Batch testing' });
+    await toggle.check();
+    await page.getByPlaceholder('Choose a batch test name').fill('Example batch');
+    const domains = page.getByPlaceholder('Domain names, one per row, 10 domains maximum');
+    const submit = page.getByRole('button', { name: 'Run test' });
+    const feedback = page.locator('#batch-create-feedback');
+    const allowedDomains = Array.from({ length: 10 }, (_, index) => `domain-${index + 1}.example`);
+    const tooManyDomains = [...allowedDomains, 'extra.example'].join('\n');
+
+    await domains.fill(tooManyDomains);
+    await expect(domains).toHaveValue(tooManyDomains);
+    await expect(page.getByText('11/10', { exact: true })).toBeVisible();
+    await expect(page.getByText('Domains remaining: 0', { exact: true })).toBeAttached();
+    await expect(feedback).toHaveText('Too many domains. You can test up to 10 at a time.');
+    await expect(submit).toBeDisabled();
+
+    // A direct form submission bypasses the disabled button.
+    let batchRequests = 0;
+    await page.route('**/api', async (route) => {
+        if (route.request().postDataJSON()?.method !== 'batch_create') {
+            return route.fallback();
+        }
+        batchRequests++;
+        await route.abort();
+    });
+    await domains.evaluate((input: HTMLTextAreaElement) => input.form!.requestSubmit());
+
+    await toggle.uncheck();
+    await expect(submit).toBeEnabled();
+    await toggle.check();
+
+    await domains.fill(allowedDomains.join('\n  \n'));
+    await expect(page.getByText('10/10', { exact: true })).toBeVisible();
+    await expect(feedback).toBeEmpty();
+    await expect(submit).toBeEnabled();
+    expect(batchRequests).toBe(0);
 });
 
 test('redirects an anonymous batch to its result page and tracks it to completion', async ({ page }) => {

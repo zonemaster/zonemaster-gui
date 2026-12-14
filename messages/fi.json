@@ -41,6 +41,7 @@
     "batchDomainNamesPlaceholder": "Verkkotunnukset, yksi per rivi, enintään {count} verkkotunnusta",
     "batchTestName": "Valitse erätestille nimi",
     "batchDomainsRemaining": "Jäljellä olevat verkkotunnukset: {count}",
+    "batchTooManyDomains": "Liian monta verkkotunnusta. Voit testata enintään {count} kerrallaan.",
     "batchTestCreateFailed": "Erätestiä ei voitu käynnistää.",
     "batchTestProgressUnavailable": "Erätestin edistymistä ei voitu ladata. Yritetään uudelleen…",
     "batchTestNotFound": "Erätestiä ei löytynyt.",

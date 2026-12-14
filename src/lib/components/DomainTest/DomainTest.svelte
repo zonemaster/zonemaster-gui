@@ -37,10 +37,21 @@
     let creatingBatch = $state(false);
 
     const batchDomainList = $derived(
-        batchDomains.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+        batchDomains
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean),
+    );
+    const remainingDomains = $derived(maxBatchDomains - batchDomainList.length);
+    const tooManyBatchDomains = $derived(batchMode && remainingDomains < 0);
+    const batchFeedback = $derived(
+        tooManyBatchDomains
+            ? m.batchTooManyDomains({ count: maxBatchDomains })
+            : batchError,
     );
     const { currentState, currentContext, previousState } = $derived(machine);
     const isTesting = $derived(currentState === 'testing');
+    const submitDisabled = $derived(isTesting || creatingBatch || tooManyBatchDomains);
     const domainError = $derived(
         getValidationErrorByPath(currentContext.error, '/domain') ||
             (currentContext.error ? currentContext.error.message : false),
@@ -61,16 +72,6 @@
             batchModeKey,
             String(event.currentTarget.checked),
         );
-    }
-
-    function updateBatchDomains(
-        event: Event & { currentTarget: HTMLTextAreaElement },
-    ) {
-        const input = event.currentTarget;
-        const lines = input.value.split(/\r?\n/);
-        if (lines.length > maxBatchDomains) {
-            input.value = lines.slice(0, maxBatchDomains).join('\n');
-        }
     }
 
     async function startBatch() {
@@ -115,7 +116,7 @@
         event: SubmitEvent & { currentTarget: HTMLFormElement },
     ) {
         event.preventDefault();
-        if (isTesting || creatingBatch || !event.currentTarget.reportValidity()) return;
+        if (submitDisabled || !event.currentTarget.reportValidity()) return;
 
         if (batchMode) {
             void startBatch();
@@ -237,8 +238,8 @@
                             placeholder={m.batchDomainNamesPlaceholder({
                                 count: maxBatchDomains,
                             })}
-                            aria-describedby="batch-testing-toggle-label"
-                            oninput={updateBatchDomains}
+                            aria-describedby="batch-testing-toggle-label batch-create-feedback"
+                            aria-invalid={tooManyBatchDomains}
                         ></textarea>
                         <output
                             class="zm-domain-test__batch-domain-counter"
@@ -249,10 +250,17 @@
                             >
                             <span class="zm-u-visually-hidden">
                                 {m.batchDomainsRemaining({
-                                    count: maxBatchDomains - batchDomainList.length,
+                                    count: Math.max(0, remainingDomains),
                                 })}
                             </span>
                         </output>
+                    </div>
+                    <div
+                        id="batch-create-feedback"
+                        role="status"
+                        class:zm-input-error={batchFeedback}
+                    >
+                        {batchFeedback}
                     </div>
                 </div>
             {/if}
@@ -273,7 +281,7 @@
                 {advanced ? m.hideOptions() : m.showOptions()}
             </Switch>
         {/if}
-        <Button type="submit" disabled={isTesting || creatingBatch} variant="primary">
+        <Button type="submit" disabled={submitDisabled} variant="primary">
             {isTesting ? m.runningTest() : m.startTestBtn()}
             {#if isTesting}
                 {currentContext.progress}%
@@ -289,15 +297,6 @@
         <Advanced />
     </fieldset>
 </form>
-{#if batchTesting}
-    <div
-        id="batch-create-feedback"
-        role="status"
-        class:zm-input-error={batchError}
-    >
-        {batchError}
-    </div>
-{/if}
 <Route path="/result/:id">
     <Result {aboutLevels} />
 </Route>

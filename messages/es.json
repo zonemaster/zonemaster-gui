@@ -41,6 +41,7 @@
     "batchDomainNamesPlaceholder": "Nombres de dominio, uno por línea, máximo {count} dominios",
     "batchTestName": "Elige un nombre para la prueba por lotes",
     "batchDomainsRemaining": "Dominios restantes: {count}",
+    "batchTooManyDomains": "Demasiados dominios. Puede probar un máximo de {count} a la vez.",
     "batchTestCreateFailed": "No se pudo iniciar la prueba por lotes.",
     "batchTestProgressUnavailable": "No se pudo cargar el progreso del lote. Volviendo a intentar…",
     "batchTestNotFound": "No se encontró la prueba por lotes.",
