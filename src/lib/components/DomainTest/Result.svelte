@@ -1,4 +1,5 @@
 <script lang="ts">
+    import * as m from '@/messages';
     import { location } from '@/lib/router.svelte.ts';
     import { getTestResults, type ResultData } from '@/lib/client.js';
     import { decodeDomain } from '@/lib/decodeDomain.ts';
@@ -53,7 +54,7 @@
     });
 </script>
 {#if id && loading}
-    Loading result...
+    {m.loading()}
 {/if}
 {#if id && result}
     {#key id}

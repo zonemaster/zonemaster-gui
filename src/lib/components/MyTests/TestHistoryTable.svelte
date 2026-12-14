@@ -56,7 +56,7 @@
         data-table-scroll-indicator
         hidden
     >
-        Scroll <i class="bi bi-arrow-right"></i>
+        {m.scroll()} <i class="bi bi-arrow-right"></i>
     </span>
     <div class="zm-batch-test zm-my-tests" data-table-scroll-container>
         <table>
