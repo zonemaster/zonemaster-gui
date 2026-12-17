@@ -8,6 +8,11 @@ export function createDateFormatter(
 
     return (value: string | Date): string => {
         const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? date.toString() : formatter.format(date);
+
+        if (Number.isNaN(date.getTime())) {
+            return typeof value === 'string' && value ? value : '—';
+        }
+
+        return formatter.format(date);
     };
 }

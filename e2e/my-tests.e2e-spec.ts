@@ -8,6 +8,7 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     let batchFinished = false;
     let batchHistoryPolls = 0;
     let batchStatusUnavailable = false;
+    let pendingRetry: Promise<void> | undefined;
 
     await page.clock.install();
     await page.route('**/api', async (route) => {
@@ -39,6 +40,8 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
                         await route.fulfill({ status: 503 });
                         return;
                     }
+
+                    await pendingRetry;
                 }
                 break;
             case 'get_test_params':
@@ -69,10 +72,6 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await expect(menuLink).toBeVisible();
     const single = page.getByRole('row').filter({ hasText: 'example.org' });
     await expect(single.getByRole('img', { name: 'Test in progress' })).toBeVisible();
-
-    singleFinished = true;
-    await page.reload();
-    await expect(single.getByRole('link', { name: 'Go to test result' })).toHaveAttribute('href', `/en/result/${singleId}/`);
 
     await page.goto(`/en/result/${batchId}/`);
     await expect(page.getByRole('table', { name: 'Tests in this batch' })).toBeVisible();
@@ -116,10 +115,54 @@ test('remembers single tests and batches in the browser', async ({ page }) => {
     await expect(batchTest.getByRole('img', { name: 'Test in progress' })).toHaveCSS('animation-name', 'batch-test-spin');
     await expect(batchTest.getByRole('cell')).toHaveCount(4);
 
+    batchHistoryPolls = 0;
     batchStatusUnavailable = true;
+
     await page.goto('/en/my-tests/');
     await expect(batch.getByRole('img', { name: 'Status unavailable' })).toBeVisible();
+
+    for (let attempt = 2; attempt <= 10; attempt++) {
+        const failedPoll = page.waitForResponse((response) => response.status() === 503);
+        await page.clock.fastForward(60_000);
+
+        const response = await failedPoll;
+        await response.finished();
+    }
+
+    // Let the single test complete another poll before checking that the batch paused.
+    const singlePoll = page.waitForResponse((response) =>
+        response.request().postDataJSON()?.method === 'test_progress',
+    );
+    await page.clock.fastForward(60_000);
+    const singleResponse = await singlePoll;
+    await singleResponse.finished();
+
+    expect(batchHistoryPolls).toBe(10);
+    await expect(batch.getByRole('img', { name: 'Status unavailable' })).toBeVisible();
+
     batchStatusUnavailable = false;
+    const finishRetry = Promise.withResolvers<void>();
+    pendingRetry = finishRetry.promise;
+
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+    try {
+        await expect.poll(() => batchHistoryPolls).toBe(11);
+
+        // A slow focus retry must not delay other tests.
+        singleFinished = true;
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.clock.fastForward(60_000);
+
+        await expect(single.getByRole('link', { name: 'Go to test result' }))
+            .toHaveAttribute('href', `/en/result/${singleId}/`);
+        expect(batchHistoryPolls).toBe(11);
+    } finally {
+        finishRetry.resolve();
+    }
+
+    await expect(batch.getByRole('img', { name: 'Test in progress' })).toBeVisible();
+
     batchFinished = true;
     await page.clock.fastForward(60_000);
     await expect(batch.getByRole('img', { name: 'Test finished' })).toBeVisible();

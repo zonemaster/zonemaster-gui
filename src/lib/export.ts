@@ -73,7 +73,14 @@ export function exportJson(data: ResultData) {
 }
 
 export function exportHTML(data: ResultData) {
-    const formatDate = createDateFormatter({ dateStyle: 'medium', timeStyle: 'medium' });
+    const formatDate = createDateFormatter({
+        dateStyle: 'medium',
+        timeStyle: 'medium',
+    });
+
+    const timestamp = document.createElement('i');
+    timestamp.textContent = formatDate(data.created_at);
+
     let tbodyContent = '';
     for (let item of data.results) {
         tbodyContent += `
@@ -125,7 +132,7 @@ export function exportHTML(data: ResultData) {
         </head>
         <body>
           <header>
-            <h2>${data.params.domain}</h2><i>${formatDate(data.created_at)}</i>
+            <h2>${data.params.domain}</h2>${timestamp.outerHTML}
           </header>
           <table cellspacing="0" cellpadding="0">
             <thead>

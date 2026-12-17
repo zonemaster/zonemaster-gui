@@ -13,7 +13,11 @@
     let loadFailed = $state(false);
     let deleteFailed = $state(false);
     const deleting = new SvelteSet<string>();
+
+    const maxConsecutiveFailures = 10;
     const unavailable = new SvelteSet<string>();
+    const stopPollingById = new Map<string, () => void>();
+
     let deleteDialog: HTMLDialogElement;
     let selectedTest = $state<StoredTest | undefined>();
 
@@ -25,13 +29,16 @@
     async function deleteTest() {
         const id = selectedTest?.id;
         if (!id || deleting.has(id)) return;
+
         deleteDialog.close();
         deleting.add(id);
         deleteFailed = false;
+
         try {
             await deleteStoredTest(id);
             tests = tests?.filter((test) => test.id !== id) ?? null;
-            unavailable.delete(id);
+
+            stopPollingById.get(id)?.();
         } catch {
             deleteFailed = true;
         } finally {
@@ -39,53 +46,84 @@
         }
     }
 
-    async function checkFinished(test: StoredTest) {
-        if (test.type === 'batch') return isBatchFinished(await getBatchStatus(test.id, false));
-        return Number(await testProgress(test.id)) === 100;
+    async function getTestStatus(test: StoredTest) {
+        try {
+            const finished = test.type === 'batch'
+                ? isBatchFinished(await getBatchStatus(test.id, false))
+                : Number(await testProgress(test.id)) === 100;
+
+            return finished ? 'finished' : 'ongoing';
+        } catch {
+            return 'unavailable';
+        }
+    }
+
+    function pollTest(test: StoredTest) {
+        const { id } = test;
+        let failures = 0;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+
+        function stop() {
+            clearTimeout(timer);
+            window.removeEventListener('focus', poll);
+            unavailable.delete(id);
+            stopPollingById.delete(id);
+        }
+
+        async function poll() {
+            const status = await getTestStatus(test);
+            if (!stopPollingById.has(id)) return;
+
+            if (status === 'finished') {
+                await finishStoredTest(id).catch((error) => {
+                    console.warn('Unable to update test history.', error);
+                });
+
+                if (stopPollingById.has(id)) test.finished = true;
+
+                stop();
+                return;
+            }
+
+            if (status === 'unavailable') {
+                unavailable.add(id);
+                failures++;
+            } else {
+                unavailable.delete(id);
+                failures = 0;
+            }
+
+            if (failures >= maxConsecutiveFailures) {
+                window.addEventListener('focus', poll, { once: true });
+            } else {
+                timer = setTimeout(poll, config.pollingInterval);
+            }
+        }
+
+        stopPollingById.set(id, stop);
+        void poll();
     }
 
     onMount(() => {
         m.setLocale(document.documentElement.lang);
         let stopped = false;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-
-        const checkPending = async () => {
-            const pending = tests?.filter((test) => !test.finished);
-            if (!pending?.length) return;
-
-            await Promise.all(pending.map(async (test) => {
-                let finished: boolean;
-                try {
-                    finished = await checkFinished(test);
-                } catch {
-                    if (!stopped) unavailable.add(test.id);
-                    return;
-                }
-
-                if (stopped) return;
-                unavailable.delete(test.id);
-                if (!finished) return;
-
-                await finishStoredTest(test.id).catch((error) => console.warn('Unable to update test history.', error));
-                if (!stopped) test.finished = true;
-            }));
-
-            if (!stopped && pending.some((test) => !test.finished)) {
-                timer = setTimeout(checkPending, config.pollingInterval);
-            }
-        };
 
         getStoredTests().then((savedTests) => {
             if (stopped) return;
+
             tests = savedTests;
-            void checkPending();
+
+            for (const test of tests) {
+                if (!test.finished) pollTest(test);
+            }
         }).catch(() => {
             if (!stopped) loadFailed = true;
         });
 
         return () => {
             stopped = true;
-            clearTimeout(timer);
+
+            for (const stop of stopPollingById.values()) stop();
         };
     });
 
