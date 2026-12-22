@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import config from '@/config';
+    import type { Severity } from '@/lib/alert.svelte.ts';
+    import Alert from '@/lib/components/Alert/Alert.svelte';
     import { createDateFormatter } from '@/lib/formatDate.ts';
     import { ClientError } from '@/lib/ClientError.ts';
     import { getBatchStatus, getTestParams, hasTestFailed, isBatchFinished } from '@/lib/client.ts';
@@ -14,7 +16,7 @@
     const formatDate = createDateFormatter();
     let storedBatch = $state<StoredTest>();
     let tests = $state<TestHistoryRow[]>();
-    let loadError = $state('');
+    let loadError = $state<{ severity: Severity; message: string }>();
     let announcement = $state('');
 
     onMount(() => {
@@ -58,7 +60,7 @@
                 const batchStatus = await getBatchStatus(batchId);
                 if (stopped) return;
 
-                loadError = '';
+                loadError = undefined;
                 const finishedIds = new Set(batchStatus.finished_tests);
                 const testIds = new Set([
                     ...finishedIds,
@@ -115,10 +117,10 @@
                     error instanceof ClientError &&
                     (error.message === 'Unknown batch' || Number(error.code) === -32602)
                 ) {
-                    loadError = m.batchTestNotFound();
+                    loadError = { severity: 'error', message: m.batchTestNotFound() };
                     return;
                 }
-                loadError = m.batchTestProgressUnavailable();
+                loadError = { severity: 'warning', message: m.batchTestProgressUnavailable() };
             }
 
             timer = setTimeout(poll, config.pollingInterval);
@@ -144,7 +146,7 @@
 <section class="rhythm zm-faq-section">
     <div class="zm-u-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
     {#if loadError}
-        <p role="status" class="zm-u-align-center u-m-x-auto">{loadError}</p>
+        <Alert severity={loadError.severity} variant="centered">{loadError.message}</Alert>
     {/if}
     {#if tests}
         <TestHistoryTable
