@@ -39,6 +39,14 @@ const urls: MockEndpoint[] = [
         json: {jsonrpc: '2.0', id: 1643203351479, result: ["default", "test_profile"]}
     },
 
+    // Anonymous batch testing limit
+    {
+        url: 'http://localhost:4321/api',
+        body: {jsonrpc: '2.0', id: 1, method: 'conf_max_anonymous_batch_size', params: {}},
+        method: 'POST',
+        json: {jsonrpc: '2.0', id: 1, result: '10'}
+    },
+
     // FR18 - Should display progress bar
     {
         url: 'http://localhost:4321/api',

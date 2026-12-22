@@ -5,6 +5,7 @@ import { getLocale } from '@/messages';
 
 const currentLanguage = getLocale();
 const homeUrl = getRelativeLocaleUrl(currentLanguage, '/');
+const myTestsUrl = getRelativeLocaleUrl(currentLanguage, '/my-tests');
 const faqUrl = getRelativeLocaleUrl(currentLanguage, '/faq');
 const { pathname } = Astro.url;
 ---
@@ -20,6 +21,15 @@ const { pathname } = Astro.url;
                 href={homeUrl}>{m.startTestNav()}</a
             >
         </li>
+        <li hidden data-my-tests-menu-item>
+            <a
+                class:list={[
+                    'zm-menu__item',
+                    { ['is-active']: pathname === myTestsUrl },
+                ]}
+                href={myTestsUrl}>{m.myTestsNav()}</a
+            >
+        </li>
         <li>
             <a
                 class:list={[
@@ -31,3 +41,29 @@ const { pathname } = Astro.url;
         </li>
     </ul>
 </nav>
+
+<script>
+    import { hasStoredTests } from '@/lib/testStorage';
+
+    const item = document.querySelector<HTMLElement>('[data-my-tests-menu-item]');
+
+    async function updateMyTestsMenu() {
+        if (!item) return;
+        try {
+            item.hidden = !(await hasStoredTests());
+        } catch {
+            item.hidden = true;
+        }
+    }
+
+    window.addEventListener('zm:test-storage-changed', updateMyTestsMenu);
+    window.addEventListener('pageshow', updateMyTestsMenu);
+    window.addEventListener('focus', updateMyTestsMenu);
+    try {
+        if ('BroadcastChannel' in window) {
+            const channel = new BroadcastChannel('zm:test-storage');
+            channel.addEventListener('message', updateMyTestsMenu);
+        }
+    } catch { /* Focus and page navigation will still refresh the menu. */ }
+    void updateMyTestsMenu();
+</script>

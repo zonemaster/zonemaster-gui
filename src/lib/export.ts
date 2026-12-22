@@ -1,4 +1,5 @@
 import type { ResultData, ResultLevel } from '@/lib/client.ts';
+import { createDateFormatter } from '@/lib/formatDate.ts';
 import { toASCII } from 'punycode';
 
 const language = 'en';
@@ -63,10 +64,6 @@ function severityLevelNames(level: ResultLevel): string {
     return level.toLowerCase();
 }
 
-function formatDate(date: string): string {
-    return new Date(date).toLocaleString();
-}
-
 export function exportJson(data: ResultData) {
     const blob = new Blob([JSON.stringify(data.results)], {
         type: 'application/javascript',
@@ -76,6 +73,14 @@ export function exportJson(data: ResultData) {
 }
 
 export function exportHTML(data: ResultData) {
+    const formatDate = createDateFormatter({
+        dateStyle: 'medium',
+        timeStyle: 'medium',
+    });
+
+    const timestamp = document.createElement('i');
+    timestamp.textContent = formatDate(data.created_at);
+
     let tbodyContent = '';
     for (let item of data.results) {
         tbodyContent += `
@@ -127,7 +132,7 @@ export function exportHTML(data: ResultData) {
         </head>
         <body>
           <header>
-            <h2>${data.params.domain}</h2><i>${formatDate(data.created_at)}</i>
+            <h2>${data.params.domain}</h2>${timestamp.outerHTML}
           </header>
           <table cellspacing="0" cellpadding="0">
             <thead>

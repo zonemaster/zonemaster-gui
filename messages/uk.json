@@ -11,6 +11,8 @@
     "runningTest": "Тест виконується...",
     "menu": "Меню",
     "close": "Закрити",
+    "loading": "Завантаження...",
+    "scroll": "Прокрутити",
     "domain": "Домен",
     "domainName": "Доменне ім'я",
     "showOptions": "Показати опції",
@@ -41,6 +43,8 @@
     "ipv4AndIpv6": "IPv4 та IPv6",
     "resetForm": "Скинути форму",
     "programVersions": "Версії програм",
+    "programVersionsFetchFailed": "Не вдалося отримати інформацію про версії.",
+    "batchTooManyDomains": "Забагато доменів. Одночасно можна перевірити не більше {count}.",
     "sourceCode": "Вихідний код",
     "documentation": "Документація",
     "copyright": "Copyright © AFNIC та The Swedish Internet Foundation. Усі права захищено",
@@ -81,5 +85,12 @@
     "exportHtml": "HTML",
     "exportCsv": "CSV",
     "exportText": "Текст",
-    "share": "Поділитися"
+    "share": "Поділитися",
+    "myTestsDelete": "Прибрати",
+    "myTestsRemoveTooltip": "Прибрати зі збережених тестів",
+    "myTestsDeleteNamed": "Прибрати тест {name}",
+    "myTestsDeleteConfirm": "Прибрати тест {name} зі збережених тестів?",
+    "myTestsDeleteTitle": "Прибрати тест",
+    "myTestsDeleteFailed": "Не вдалося прибрати збережений тест.",
+    "cancel": "Скасувати"
 }
