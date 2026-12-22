@@ -18,5 +18,14 @@ const data: FaqItem | null = aboutLevels
 ---
 
 <TestResult aboutLevels={data} client:only="svelte">
-    <h1 slot="fallback" class="container zm-u-align-center">{m.resultTitle()}</h1>
+    <Fragment slot="fallback">
+        <h1 id="result-heading" class="container zm-u-align-center" data-batch-title={m.batchTestResult()}>{m.resultTitle()}</h1>
+        <script is:inline>
+            if (/\/result\/B-/.test(window.location.pathname)) {
+                const heading = document.getElementById('result-heading');
+                heading.textContent = heading.dataset.batchTitle;
+                heading.className = 'zm-faq-title zm-u-align-center u-m-x-auto';
+            }
+        </script>
+    </Fragment>
 </TestResult>
