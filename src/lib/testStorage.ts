@@ -1,6 +1,7 @@
 type TestRecord = {
     id: string;
     createdAt: number;
+    failed?: boolean;
 };
 
 export type StoredTest = TestRecord & (
@@ -84,13 +85,13 @@ export function getStoredTest(id: string) {
     return readTestStorage<StoredTest | undefined>((store) => store.get(id));
 }
 
-export function finishStoredTest(id: string) {
+export function finishStoredTest(id: string, failed = false) {
     return writeTestStorage((store) => {
         const request = store.get(id);
         request.onsuccess = () => {
             const test: StoredTest | undefined = request.result;
             if (test && !test.finished) {
-                store.put({ ...test, finished: true });
+                store.put({ ...test, finished: true, failed });
             }
         };
     });

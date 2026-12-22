@@ -28,6 +28,7 @@
     "myTestsBatch": "Erä",
     "myTestsShowBatchTests": "Näytä erän testit",
     "resultTitle": "Testitulokset",
+    "resultLoadFailed": "Testituloksia ei voitu ladata.",
     "langLabel": "Vaihda kieli",
     "startTestBtn": "Suorita testi",
     "runningTest": "Suoritetaan testi...",

@@ -3,7 +3,8 @@
     import config from '@/config';
     import { createDateFormatter } from '@/lib/formatDate.ts';
     import { ClientError } from '@/lib/ClientError.ts';
-    import { getBatchStatus, getTestParams, isBatchFinished } from '@/lib/client.ts';
+    import { getBatchStatus, getTestParams, hasTestFailed, isBatchFinished } from '@/lib/client.ts';
+    import { decodeDomain } from '@/lib/decodeDomain.ts';
     import { finishStoredTest, getStoredTest, type StoredTest } from '@/lib/testStorage.ts';
     import * as m from '@/messages';
     import { localeUrl, resultUrl } from '@/lib/localeUrl.ts';
@@ -28,6 +29,7 @@
         }).catch((error) => console.warn('Unable to read test history.', error));
 
         const domains = new Map<string, string>();
+        const failedTests = new Map<string, boolean>();
         let previousFinishedIds: Set<string> | undefined;
 
         async function getDomain(id: string) {
@@ -37,8 +39,18 @@
             const params = await getTestParams(id).catch(() => null);
             if (!params) return '';
 
-            domains.set(id, params.domain);
-            return params.domain;
+            const domain = decodeDomain(params.domain);
+            domains.set(id, domain);
+            return domain;
+        }
+
+        async function getFinishedStatus(id: string) {
+            if (!failedTests.has(id)) {
+                const failed = await hasTestFailed(id).catch(() => null);
+                if (failed !== null) failedTests.set(id, failed);
+            }
+
+            return failedTests.get(id) ? 'failed' : 'finished';
         }
 
         async function poll() {
@@ -55,11 +67,15 @@
                 ]);
                 const rows = await Promise.all(Array.from(testIds, async (id): Promise<TestHistoryRow> => {
                     const finished = finishedIds.has(id);
+                    const [name, status] = await Promise.all([
+                        getDomain(id),
+                        finished ? getFinishedStatus(id) : ('ongoing' as const),
+                    ]);
                     return {
                         id,
-                        name: await getDomain(id),
+                        name,
                         type: 'single',
-                        status: finished ? 'finished' : 'ongoing',
+                        status,
                         resultUrl: finished ? resultUrl(id) : undefined,
                     };
                 }));
@@ -69,12 +85,22 @@
                 if (previous) {
                     const newlyFinished = rows.filter(({ id }) => finishedIds.has(id) && !previous.has(id));
                     if (newlyFinished.length) {
-                        announcement = `${m.batchTestFinished()}: ${newlyFinished.map((row) => row.name || row.id).join(', ')}`;
+                        const names = (status: TestHistoryRow['status']) => newlyFinished
+                            .filter((row) => row.status === status)
+                            .map((row) => row.name || row.id)
+                            .join(', ');
+                        const finishedNames = names('finished');
+                        const failedNames = names('failed');
+
+                        announcement = [
+                            finishedNames && `${m.batchTestFinished()}: ${finishedNames}`,
+                            failedNames && `${m.batchTestFailed()}: ${failedNames}`,
+                        ].filter(Boolean).join('. ');
                     }
                 }
                 previousFinishedIds = finishedIds;
                 tests = rows.sort((first, second) =>
-                    Number(second.status === 'finished') - Number(first.status === 'finished') ||
+                    Number(finishedIds.has(second.id)) - Number(finishedIds.has(first.id)) ||
                     first.name.localeCompare(second.name) || first.id.localeCompare(second.id),
                 );
 
@@ -85,7 +111,10 @@
             } catch (error) {
                 if (stopped) return;
                 // The backend uses a generic JSON-RPC error code for unknown batches.
-                if (error instanceof ClientError && error.message === 'Unknown batch') {
+                if (
+                    error instanceof ClientError &&
+                    (error.message === 'Unknown batch' || Number(error.code) === -32602)
+                ) {
                     loadError = m.batchTestNotFound();
                     return;
                 }

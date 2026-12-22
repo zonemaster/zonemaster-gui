@@ -16,6 +16,7 @@
     import { createBatch, maxAnonymousBatchSize } from '@/lib/client.ts';
     import { ClientError } from '@/lib/ClientError.ts';
     import formToObj from '@/lib/formToObj.ts';
+    import { getBatchDomainErrors } from '@/lib/getBatchDomainErrors.ts';
     import { getValidationErrorByPath } from '@/lib/getValidationErrorByPath.ts';
     import { saveTest } from '@/lib/testStorage.ts';
     import { resultUrl } from '@/lib/localeUrl.ts';
@@ -87,12 +88,14 @@
         batchError = '';
         creatingBatch = true;
         const name = batchName.trim();
+        const domains = batchDomainList;
         let id: string;
 
         try {
-            id = await createBatch(batchDomainList);
+            id = await createBatch(domains);
         } catch (error) {
             batchError =
+                getBatchDomainErrors(error, domains) ||
                 getValidationErrorByPath(error, '/domains') ||
                 (error instanceof ClientError
                     ? error.message
@@ -165,7 +168,7 @@
                     label={m.batchTesting()}
                     controls="domain-test-input"
                     bind:checked={batchMode}
-                    disabled={creatingBatch}
+                    disabled={creatingBatch || isTesting}
                     onChange={rememberBatchMode}
                 />
             </div>
@@ -292,7 +295,7 @@
         id="advanced-options"
         class="zm-domain-test__options"
         hidden={batchMode || !advanced}
-        disabled={batchMode}
+        disabled={batchMode || !advanced}
     >
         <Advanced />
     </fieldset>

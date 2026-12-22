@@ -28,6 +28,7 @@
     "myTestsBatch": "Lot",
     "myTestsShowBatchTests": "Afficher les tests du lot",
     "resultTitle": "Résultat du test",
+    "resultLoadFailed": "Impossible de charger le résultat du test.",
     "langLabel": "Changer de langue",
     "startTestBtn": "Lancer un test",
     "runningTest": "Test en cours...",

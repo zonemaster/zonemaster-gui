@@ -28,6 +28,7 @@
     "myTestsBatch": "Batch",
     "myTestsShowBatchTests": "Vis test i batchen",
     "resultTitle": "Testresultat",
+    "resultLoadFailed": "Testresultatet kunne ikke indlæses.",
     "langLabel": "Skift sprog",
     "startTestBtn": "Kør test",
     "runningTest": "Kører test...",

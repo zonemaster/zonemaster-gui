@@ -6,6 +6,7 @@
     "runTestTitle": "Протестуйте свій домен",
     "faqTitle": "Часті запитання",
     "resultTitle": "Результат тесту",
+    "resultLoadFailed": "Не вдалося завантажити результат тесту.",
     "langLabel": "Змінити мову",
     "startTestBtn": "Запустити тест",
     "runningTest": "Тест виконується...",

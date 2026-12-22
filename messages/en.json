@@ -28,6 +28,7 @@
     "myTestsBatch": "Batch",
     "myTestsShowBatchTests": "Show tests in batch",
     "resultTitle": "Test result",
+    "resultLoadFailed": "Unable to load the test result.",
     "langLabel": "Change language",
     "startTestBtn": "Run test",
     "runningTest": "Running test...",

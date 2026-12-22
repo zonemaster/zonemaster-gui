@@ -159,6 +159,11 @@ export async function testProgress(testId: string): Promise<number> {
     return rpc('test_progress', { test_id: testId }, false);
 }
 
+export async function hasTestFailed(testId: string): Promise<boolean> {
+    const { state } = await rpc('job_status', { job_id: testId }, false);
+    return state === 'cancelled' || state === 'crashed';
+}
+
 export async function getTestResults(testId: string): Promise<ResultData> {
     return rpc('get_test_results', { id: testId, language: language() }, false);
 }
