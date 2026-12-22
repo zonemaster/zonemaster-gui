@@ -1001,5 +1001,9 @@ export function findMockResponse(url: string, method: string, body: any): any | 
         return { jsonrpc: '2.0', id: body.id, result: {} };
     }
 
+    if (method === 'POST' && body?.method === 'job_status') {
+        return { jsonrpc: '2.0', id: body.id, result: { state: 'completed', progress: 100 } };
+    }
+
     return null;
 }

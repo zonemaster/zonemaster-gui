@@ -28,6 +28,7 @@
     "myTestsBatch": "Batch",
     "myTestsShowBatchTests": "Visa tester i batchen",
     "resultTitle": "Resultat",
+    "resultLoadFailed": "Det gick inte att läsa in resultatet.",
     "langLabel": "Byt språk",
     "startTestBtn": "Kör test",
     "runningTest": "Testar...",

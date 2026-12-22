@@ -4,7 +4,7 @@
     import config from '@/config';
     import Button from '@/lib/components/Button/Button.svelte';
     import * as m from '@/messages';
-    import { getBatchStatus, isBatchFinished, testProgress } from '@/lib/client.ts';
+    import { getBatchStatus, hasTestFailed, isBatchFinished, testProgress } from '@/lib/client.ts';
     import { deleteStoredTest, finishStoredTest, getStoredTests, type StoredTest } from '@/lib/testStorage.ts';
     import { resultUrl } from '@/lib/localeUrl.ts';
     import TestHistoryTable, { type TestHistoryRow } from './TestHistoryTable.svelte';
@@ -48,11 +48,13 @@
 
     async function getTestStatus(test: StoredTest) {
         try {
-            const finished = test.type === 'batch'
-                ? isBatchFinished(await getBatchStatus(test.id, false))
-                : Number(await testProgress(test.id)) === 100;
+            if (test.type === 'batch') {
+                return isBatchFinished(await getBatchStatus(test.id, false)) ? 'finished' : 'ongoing';
+            }
 
-            return finished ? 'finished' : 'ongoing';
+            if (Number(await testProgress(test.id)) !== 100) return 'ongoing';
+
+            return (await hasTestFailed(test.id).catch(() => false)) ? 'failed' : 'finished';
         } catch {
             return 'unavailable';
         }
@@ -74,12 +76,17 @@
             const status = await getTestStatus(test);
             if (!stopPollingById.has(id)) return;
 
-            if (status === 'finished') {
-                await finishStoredTest(id).catch((error) => {
+            if (status === 'finished' || status === 'failed') {
+                const failed = status === 'failed';
+
+                await finishStoredTest(id, failed).catch((error) => {
                     console.warn('Unable to update test history.', error);
                 });
 
-                if (stopPollingById.has(id)) test.finished = true;
+                if (stopPollingById.has(id)) {
+                    test.failed = failed;
+                    test.finished = true;
+                }
 
                 stop();
                 return;
@@ -134,7 +141,7 @@
     function toHistoryRow(test: StoredTest): TestHistoryRow {
         const showResult = test.finished || test.type === 'batch';
         let status: TestHistoryRow['status'] = 'ongoing';
-        if (test.finished) status = 'finished';
+        if (test.finished) status = test.failed ? 'failed' : 'finished';
         else if (unavailable.has(test.id)) status = 'unavailable';
 
         return {

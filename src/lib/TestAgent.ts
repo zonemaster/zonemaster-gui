@@ -1,8 +1,10 @@
-import { startDomainTest, testProgress } from '@/lib/client.js';
+import { hasTestFailed, startDomainTest, testProgress } from '@/lib/client.js';
 import StateMachine from '@/lib/StateMachine.ts';
 import config from '@/config.ts';
 import type { ValidationError } from '@/types.ts';
 import { finishStoredTest, saveTest } from '@/lib/testStorage.ts';
+
+const maxConsecutiveFailures = 10;
 
 type DomainTestContext = {
     domain: string | null;
@@ -71,23 +73,34 @@ export function createTestAgent() {
 
                         if (context.progress >= 100) {
                             if (context.testId) {
-                                await finishStoredTest(context.testId)
+                                const failed = await hasTestFailed(context.testId).catch(() => false);
+                                await finishStoredTest(context.testId, failed)
                                     .catch((error) => console.warn('Unable to update test history.', error));
                             }
                             TestAgent.transition('COMPLETE', { progress: 0 });
                             return;
                         }
 
-                        setTimeout(() => {
+                        let failures = 0;
+
+                        const poll = () => {
                             if (!context.testId || TestAgent.getState() !== 'testing') return;
 
-                            testProgress(context.testId)
-                                .then((progress) => TestAgent.transition('PROGRESS', { progress }))
-                                .catch((error) => {
+                            testProgress(context.testId).then(
+                                (progress) => TestAgent.transition('PROGRESS', { progress }),
+                                (error) => {
+                                    if (++failures < maxConsecutiveFailures) {
+                                        setTimeout(poll, config.pollingInterval);
+                                        return;
+                                    }
+
                                     context.error = error;
                                     TestAgent.transition('ERROR', error);
-                                });
-                        }, config.pollingInterval);
+                                },
+                            );
+                        };
+
+                        setTimeout(poll, config.pollingInterval);
                     },
                 },
             },

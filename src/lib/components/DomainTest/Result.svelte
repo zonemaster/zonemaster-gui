@@ -19,12 +19,14 @@
     );
 
     let loading = $state(true);
+    let loadFailed = $state(false);
     let result: ResultData | null = $state(null);
 
     $effect(() => {
         const currentId = id;
 
         result = null;
+        loadFailed = false;
 
         if (!currentId) {
             loading = false;
@@ -44,6 +46,12 @@
                     decodeDomain(data.params.domain),
                 );
             })
+            .catch((error) => {
+                if (cancelled) return;
+
+                console.warn('Unable to load test result.', error);
+                loadFailed = true;
+            })
             .finally(() => {
                 if (!cancelled) loading = false;
             });
@@ -55,6 +63,9 @@
 </script>
 {#if id && loading}
     {m.loading()}
+{/if}
+{#if loadFailed}
+    <p role="alert" class="zm-u-align-center u-m-x-auto">{m.resultLoadFailed()}</p>
 {/if}
 {#if id && result}
     {#key id}

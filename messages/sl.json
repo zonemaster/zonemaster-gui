@@ -28,6 +28,7 @@
     "myTestsBatch": "Paketni",
     "myTestsShowBatchTests": "Prikaži preizkuse v paketu",
     "resultTitle": "Rezultati testa",
+    "resultLoadFailed": "Rezultatov testa ni bilo mogoče naložiti.",
     "langLabel": "Spremenite jezik",
     "startTestBtn": "Začni test",
     "runningTest": "Potekajoči test...",
